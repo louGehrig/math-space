@@ -1,14 +1,16 @@
 // ===== 설정 =====
-// API_URL: Apps Script 웹 앱 주소(…/exec). 비워 두면 "테스트 모드"로 동작합니다.
-//          (테스트 모드에서는 이 기기 안에만 기록되고, 교사 비밀번호는 snow1234)
+// 기록은 선생님의 Supabase(도라지와 같은 프로젝트)에 저장해요.
+// SUPABASE_URL 이나 SUPABASE_KEY 를 비워 두면 "테스트 모드"(이 기기 안에만 저장, 교사 비밀번호 snow1234)로 동작합니다.
+// 공개(publishable) 키라 페이지에 넣어도 됩니다. service_role / secret 키는 절대 넣지 마세요.
 window.APP_CONFIG = {
-  API_URL: '',
+  SUPABASE_URL: 'https://xuofyqyhuharnbllpsea.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_5c-8m8RgISMZtD4Mmi5DqA_76syC0pJ',
   QUIZ_INTERVAL: 25,   // 몇 초마다 문제가 나올지
   START_LIVES: 3,
   MAX_LIVES: 5,
 };
 
-// 차시 목록 (id는 구글 시트 [설정] 탭의 차시ID와 같아야 합니다)
+// 차시 목록 (id는 supabase-setup.sql 의 차시 목록과 같아야 합니다)
 window.LESSONS = [
   { id: '1', no: '1차시', title: '직육면체와 정육면체', sub: '면 · 모서리 · 꼭짓점', icon: '🧊', ready: true },
   { id: '2', no: '2차시', title: '직육면체의 겨냥도', sub: '보이는 선 · 보이지 않는 선', icon: '✏️', ready: true },

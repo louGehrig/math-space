@@ -1,4 +1,4 @@
-// ===== 기록 저장 (Apps Script 연결 / 테스트 모드) =====
+// ===== 기록 저장 (Supabase 연결 / 테스트 모드) =====
 // 연결이 실패해도 게임은 계속됩니다.
 //  - 차시 열림 상태: 마지막으로 받아 온 값을 기기에 보관해 사용
 //  - 점수: 기기에 임시 저장 → 다음에 자동으로 다시 보냄
@@ -9,28 +9,23 @@ const Store = {
 
 const Api = (() => {
   const MOCK_PW = 'snow1234';
-  const url = () => (window.APP_CONFIG.API_URL || '').trim();
-  const isMock = () => !url();
+  const cfg = () => window.APP_CONFIG || {};
+  const isMock = () => !((cfg().SUPABASE_URL || '').trim() && (cfg().SUPABASE_KEY || '').trim());
 
-  async function request(method, params, body) {
+  // Supabase 함수(rpc) 부르기
+  async function rpc(fn, args) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 12000);
     try {
-      let res;
-      if (method === 'GET') {
-        const q = new URLSearchParams({ ...params, _: Date.now() }).toString();
-        res = await fetch(url() + '?' + q, { signal: ctrl.signal });
-      } else {
-        // text/plain 으로 보내야 브라우저 사전 요청(CORS preflight)이 생기지 않습니다.
-        res = await fetch(url(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(body),
-          signal: ctrl.signal,
-        });
-      }
-      const j = await res.json();
-      if (!j.ok) throw new Error(j.error || '서버 오류');
+      const res = await fetch(cfg().SUPABASE_URL.replace(/\/+$/, '') + '/rest/v1/rpc/' + fn, {
+        method: 'POST',
+        headers: { 'apikey': cfg().SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(args || {}),
+        signal: ctrl.signal,
+      });
+      const text = await res.text();
+      let j = null; try { j = text ? JSON.parse(text) : null; } catch (e) { /* 빈 응답 */ }
+      if (!res.ok) throw new Error((j && j.message) || '서버 오류 (' + res.status + ')');
       return j;
     } finally {
       clearTimeout(timer);
@@ -56,10 +51,10 @@ const Api = (() => {
   async function getSettings() {
     if (isMock()) return { open: mock.settings(), stale: false };
     try {
-      // 구글 서버가 잠깐 느릴 때가 있어 한 번 더 시도
-      const j = await request('GET', { action: 'settings' }).catch(() => request('GET', { action: 'settings' }));
-      Store.set('settings_cache', j.open);
-      return { open: j.open, stale: false };
+      // 서버가 잠깐 느릴 때가 있어 한 번 더 시도
+      const open = await rpc('ms_settings').catch(() => rpc('ms_settings'));
+      Store.set('settings_cache', open);
+      return { open, stale: false };
     } catch (e) {
       const cached = Store.get('settings_cache', null);
       return { open: cached || {}, stale: true, noCache: !cached };
@@ -73,7 +68,7 @@ const Api = (() => {
     for (const rec of q) {
       try {
         if (isMock()) mock.addRow(rec);
-        else await request('POST', null, { action: 'score', record: rec });
+        else await rpc('ms_submit', { p_rec: rec });
       } catch (e) { left.push(rec); }
     }
     Store.set('score_queue', left);
@@ -93,9 +88,9 @@ const Api = (() => {
   async function getRanking(lesson) {
     if (isMock()) return { rows: sortTop(mock.rows(), lesson, 20), stale: false };
     try {
-      const j = await request('GET', { action: 'ranking', lesson }).catch(() => request('GET', { action: 'ranking', lesson }));
-      Store.set('rank_cache_' + lesson, j.rows);
-      return { rows: j.rows, stale: false };
+      const rows = await rpc('ms_ranking', { p_lesson: String(lesson) }).catch(() => rpc('ms_ranking', { p_lesson: String(lesson) }));
+      Store.set('rank_cache_' + lesson, rows);
+      return { rows, stale: false };
     } catch (e) {
       return { rows: Store.get('rank_cache_' + lesson, []), stale: true };
     }
@@ -104,16 +99,16 @@ const Api = (() => {
   // ---------- 교사용 ----------
   async function adminLogin(pw) {
     if (isMock()) { if (pw !== MOCK_PW) throw new Error('비밀번호가 달라요'); return true; }
-    await request('POST', null, { action: 'login', password: pw });
+    await rpc('ms_login', { p_password: pw });
     return true;
   }
   async function adminSetOpen(pw, lesson, open) {
     if (isMock()) { mock.setOpen(lesson, open); return; }
-    await request('POST', null, { action: 'setOpen', password: pw, lesson, open });
+    await rpc('ms_set_open', { p_password: pw, p_lesson: String(lesson), p_open: !!open });
   }
   async function adminDeleteScore(pw, id) {
     if (isMock()) { mock.del(id); return; }
-    await request('POST', null, { action: 'deleteScore', password: pw, id });
+    await rpc('ms_delete_score', { p_password: pw, p_id: String(id) });
   }
   async function adminStats(pw, lesson) {
     if (isMock()) {
@@ -125,7 +120,7 @@ const Api = (() => {
       }));
       return { stats: Object.values(agg) };
     }
-    return request('POST', null, { action: 'stats', password: pw, lesson });
+    return { stats: await rpc('ms_stats', { p_password: pw, p_lesson: String(lesson) }) };
   }
 
   return { isMock, getSettings, submitScore, flushQueue, getRanking, adminLogin, adminSetOpen, adminDeleteScore, adminStats, MOCK_PW };
