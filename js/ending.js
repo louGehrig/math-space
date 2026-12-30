@@ -14,7 +14,8 @@ window.Ending = (() => {
     $('#end-name').textContent = `👑 ${name} 대장, ${units}개 단원 ${stages}개 차시 모두 클리어!`;
     $('#end-wish').textContent = T.wish;
     $('#end-from').innerHTML = '';
-    T.from.forEach(t => { const p = document.createElement('p'); p.textContent = t; $('#end-from').append(p); });
+    const until = Date.parse(T.fromUntil || ''), open = !(Date.now() >= until);      // 정한 시각이 지나면 보이지 않아요
+    (open ? T.from : []).map(b => new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0)))).forEach(t => { const p = document.createElement('p'); p.textContent = t; $('#end-from').append(p); });
     $('#end-badge').textContent = `🏅 우주대작전 명예 대장 · ${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
     $('#end-close').textContent = button || '결과 보기 ▶';
     $('#screen-ending').classList.remove('hidden');
