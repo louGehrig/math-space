@@ -53,6 +53,7 @@
     const pct = Math.max(0, Math.min(100, 100 - st.quizT / (st.quizInterval || APP_CONFIG.QUIZ_INTERVAL) * 100));
     $('#hud-quizbar').style.width = pct + '%';
     const pw = [];
+    if (st.twin) pw.push('🚀🚀 합체! 공격력 ×2');
     if (st.freeze > 0) pw.push('⏸️ ' + Math.ceil(st.freeze));
     if (st.triple > 0) pw.push('🔱 ' + Math.ceil(st.triple));
     if (st.rapid > 0) pw.push('⚡ ' + Math.ceil(st.rapid));
@@ -83,7 +84,7 @@
     const msg = $('#conn-msg');
     if (r.stale) {
       msg.classList.remove('hidden');
-      msg.textContent = r.noCache ? '⚠️ 기록 서버에 연결하지 못했어요. 잠시 뒤 새로고침을 눌러 주세요.' : '⚠️ 기록 서버 연결이 불안정해요. 마지막으로 받은 차시 정보를 보여 줄게요.';
+      msg.textContent = r.noCache ? '⚠️ 기록 서버에 연결하지 못해서 1차시만 열어 두었어요. 점수는 이 기기에 보관했다가 연결되면 보낼게요.' : '⚠️ 기록 서버 연결이 불안정해요. 마지막으로 받은 차시 정보를 보여 줄게요.';
     } else msg.classList.add('hidden');
     renderLessons(false);
     Api.flushQueue();
