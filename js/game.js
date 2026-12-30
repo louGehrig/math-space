@@ -425,7 +425,7 @@ const Game = (() => {
       t: 0, d: 0, hold: null,     // d: 난이도 시계(버티기 중에는 멈춤), hold: 버티기 남은 시간(초)
       score: 0, lives: APP_CONFIG.START_LIVES, anger: 1, wave: 1,
       aliens: [], rocks: [], shots: [], ebullets: [], stars: [], parts: [], texts: [],
-      rockT: 2.5, alienT: 1.0, formT: 14, giftT: 9 + Math.random() * 4, starT: 4,
+      rockT: 2.5, alienT: 1.0, formT: 14, giftT: APP_CONFIG.QUIZ_MIN_GAP + Math.random() * 4, starT: 4,
       quizT: opts.boss ? 20 : APP_CONFIG.QUIZ_INTERVAL, quizInterval: opts.boss ? 20 : APP_CONFIG.QUIZ_INTERVAL,
       bossEvery: opts.boss ? 2 : 4, bossMode: !!opts.boss, bossWave: 0,
       fireCd: 0, freeze: 0, triple: 0, rapid: 0, shield: 0, shake: 0, flash: 0, hurt: 0, inv: 0,
@@ -446,6 +446,8 @@ const Game = (() => {
   // ---------- 문제 결과 · 보상 ----------
   function onQuizResult(correct) {
     s.quizT = s.quizInterval;
+    // 방금 풀었는데 캡슐 때문에 바로 또 나오지 않게
+    s.giftT = Math.max(s.giftT, APP_CONFIG.QUIZ_MIN_GAP); s.aliens = s.aliens.filter(a => !a.gift);
     if (correct) {
       s.quizStreak++;
       const pts = 100 + Math.min(s.quizStreak - 1, 6) * 50;

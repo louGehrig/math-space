@@ -5,7 +5,8 @@
 window.APP_CONFIG = {
   SUPABASE_URL: 'https://xuofyqyhuharnbllpsea.supabase.co',
   SUPABASE_KEY: 'sb_publishable_5c-8m8RgISMZtD4Mmi5DqA_76syC0pJ',
-  QUIZ_INTERVAL: 25,   // 몇 초마다 문제가 나올지
+  QUIZ_INTERVAL: 25,   // 몇 초마다 문제가 나올지 (10~60 사이로)
+  QUIZ_MIN_GAP: 10,    // 앞 문제를 푼 뒤 적어도 이만큼(초)은 지나야 문제 캡슐이 나와요
   START_LIVES: 3,
   MAX_LIVES: 5,
   QUIZ_TRIES: 3,       // 한 문제를 몇 번 안에 풀어야 하는지
