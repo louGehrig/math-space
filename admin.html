@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>선생님 관리 화면</title>
-<link rel="stylesheet" href="css/style.css?v=27">
+<link rel="stylesheet" href="css/style.css?v=28">
 <style>
   html, body { overflow: auto; background: linear-gradient(#0d1b3d, #2d4f8a) fixed; }
   .wrap { max-width: 900px; margin: 0 auto; padding: 24px 16px 60px; }
@@ -49,7 +49,7 @@
   <div id="admin" class="hidden">
     <div class="panel">
       <h2>📚 차시 열기 / 닫기</h2>
-      <p class="hint">열어 둔 차시만 학생 화면에서 시작할 수 있어요. 학생은 [새로고침]을 누르면 바로 반영돼요.</p>
+      <p class="hint">열어 둔 차시도 학생이 앞 차시를 모두 클리어해야 시작할 수 있어요. 닫아 둔 차시는 아무도 시작할 수 없어요. 학생은 [새로고침]을 누르면 바로 반영돼요.</p>
       <div id="toggles"></div>
     </div>
 
@@ -78,8 +78,8 @@
   </div>
 </div>
 
-<script src="js/config.js?v=27"></script>
-<script src="js/api.js?v=27"></script>
+<script src="js/config.js?v=28"></script>
+<script src="js/api.js?v=28"></script>
 <script>
 (() => {
   const $ = s => document.querySelector(s);

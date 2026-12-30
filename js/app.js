@@ -36,6 +36,9 @@
   const seenEnding = () => !!mine('ending').done;
   const isFinale = L => !preview && L === endLesson && !seenEnding() && endLeft() === 0;
   let finale = false;
+  // 순서 잠금: LESSONS 차례대로, 아직 클리어하지 않은 앞 차시가 있으면 그 차시부터 (이미 클리어한 차시는 언제든 다시 할 수 있어요)
+  const blockedBy = L => (!APP_CONFIG.IN_ORDER || preview || isClear(L.id) ? null : allStages.slice(0, allStages.indexOf(L)).find(x => !isClear(x.id)) || null);
+  const canPlay = L => L.ready && !!openMap[L.id] && !blockedBy(L);
   let mission = false;          // 이번 판이 클리어 도전인지 (이미 클리어한 차시는 자유 비행)
   let runClear = false;         // 이번 판에서 클리어했는지
   function beginHold(text) {
@@ -161,6 +164,9 @@
       msg.classList.remove('hidden');
       msg.textContent = r.noCache ? '⚠️ 기록 서버에 연결하지 못해서 1차시만 열어 두었어요. 점수는 이 기기에 보관했다가 연결되면 보낼게요.' : '⚠️ 기록 서버 연결이 불안정해요. 마지막으로 받은 차시 정보를 보여 줄게요.';
     } else msg.classList.add('hidden');
+    // 보고 있던 단원에 들어갈 차시가 없으면 지금 할 차시가 있는 단원으로
+    const now = allStages.find(L => canPlay(L) && !isClear(L.id));
+    if (now && !openCount(UNITS.find(u => u.id === unit) || {})) unit = now.unit;
     renderLessons(false);
     Api.flushQueue();
   }
@@ -168,7 +174,7 @@
 
   const lessonName = L => (UNITS.find(u => u.id === L.unit) || {}).short + ' ' + L.no;
   let unit = Store.get('unit', null);
-  const openCount = u => LESSONS.filter(L => L.unit === u.id && L.ready && openMap[L.id]).length;
+  const openCount = u => LESSONS.filter(L => L.unit === u.id && canPlay(L)).length;
   function renderUnits(loading) {
     // 마지막에 고른 단원 → 없으면 열린 차시가 있는 첫 단원
     if (!UNITS.some(u => u.id === unit)) {
@@ -204,13 +210,14 @@
     grid.innerHTML = '';
     const best = Store.get('best', {});
     LESSONS.filter(L => L.unit === (unit || UNITS[0].id)).forEach(L => {
-      const isOpen = !!openMap[L.id];
+      const isOpen = !!openMap[L.id], wait = blockedBy(L);
       const card = document.createElement('div');
-      card.className = 'lesson' + (isOpen && L.ready ? '' : ' locked');
+      card.className = 'lesson' + (canPlay(L) ? '' : ' locked');
       let acts;
       if (loading) acts = '<div class="lock-msg">불러오는 중…</div>';
-      else if (!isOpen) acts = '<div class="lock-msg">🔒 아직 잠겨 있어요</div>';
       else if (!L.ready) acts = '<div class="lock-msg">🛠️ 준비 중이에요</div>';
+      else if (wait) acts = `<div class="lock-msg">🔒 ${wait.unit === L.unit ? wait.no : lessonName(wait)}부터 클리어해요</div>`;
+      else if (!isOpen) acts = '<div class="lock-msg">🔒 선생님이 곧 열어 주실 거예요</div>';
       else acts = `<div class="acts"><button class="play">시작 ▶</button><button class="rank-btn">🏆</button></div>`;
       card.innerHTML = `<div class="icon">${L.icon}</div><div class="no">${L.no}</div><div class="ttl">${L.title}</div><div class="sub">${L.sub}</div>`
         + `<div class="clear${isClear(L.id) ? ' done' : ''}">${isFinale(L) ? `🔥 마지막 도전! ${solved(L.id) >= NEED_Q ? '' : `문제 ${solved(L.id)}/${NEED_Q} + `}${endName} 버티기` : isClear(L.id) ? '🎖️ 클리어!' : solved(L.id) >= NEED_Q ? `📝 문제 완료! 🛡️ ${holdName} 버티기 도전` : `📝 문제 ${solved(L.id)}/${NEED_Q}`}</div>`
@@ -304,8 +311,11 @@
       bd.classList.remove('hidden');
     } else bd.classList.add('hidden');
     const n = solved(lesson.id), nk = nextKey();
+    const next = allStages[allStages.indexOf(lesson) + 1], go = !preview && isClear(lesson.id) && next && !isClear(next.id) && canPlay(next);
+    $('#btn-next').classList.toggle('hidden', !go);
+    if (go) $('#btn-next').onclick = () => { unit = next.unit; Store.set('unit', unit); startLesson(next); };
     $('#res-clear').textContent = preview ? ''
-      : runClear ? `🎖️ ${lessonName(lesson)} 클리어!` + (nk && nk.need.includes(lesson.unit) ? ` ${nk.name} 열쇠까지 ${leftOf(nk)}개 남았어요.` : '')
+      : runClear ? `🎖️ ${lessonName(lesson)} 클리어!` + (nk && nk.need.includes(lesson.unit) ? ` ${nk.name} 열쇠까지 ${leftOf(nk)}개 남았어요.` : '') + (go ? ` 다음 차시 ${lessonName(next)}도 열렸어요!` : '')
         : finale && n >= NEED_Q ? `문제는 모두 풀었어요! 다시 하면 마지막 ${endName} 버티기부터 도전해요 🔥`
         : isClear(lesson.id) ? '🎖️ 이미 클리어한 차시예요!'
           : n >= NEED_Q ? `문제는 모두 풀었어요! 다시 하면 ${holdName} 버티기부터 도전해요 💪`
