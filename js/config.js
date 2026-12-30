@@ -28,7 +28,7 @@ window.APP_CONFIG = {
     wish: '항상 행복하시길.............',
     // 보내는 사람: fromUntil(한국 시간)까지만 보여요. 공개 코드에서 그대로 검색되지 않게 변환해 두었어요
     fromUntil: '2027-01-03T00:00:00+09:00',
-    from: [],
+    from: ["7J247LKc67aA6rOh7LSI65Ox7ZWZ6rWQIDIwMjbrhYQgNe2VmeuFhCDtlonrs7XtlZwgM+uwmA==", "7KCE7Jqp7Zi4IOyEoOyDneuLmOydtC4uLl5eKg=="],
   },
   ENDING_HIT_RESETS: false,  // 공격받으면: false = 하트만 줄고 시간은 이어짐, true = 시간을 처음부터
   TWIN_STREAK: 2,      // 문제를 몇 번 연속 맞히면 합체 비행기가 올지
