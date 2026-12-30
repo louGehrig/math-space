@@ -17,16 +17,21 @@
   Game.init($('#game'), {
     onQuiz: reason => {
       const st = Game.getState();
-      const fin = lesson.id === 'final';
+      const fin = !!lesson.final;
       // 단원 평가는 '적용' 단계부터 시작
       const level = fin ? Math.min(2, 1 + Math.floor((st.wave - 1) / 3)) : Math.min(2, Math.floor((st.wave - 1) / 2));
-      const pool = LESSONS.filter(L => L.id !== 'final' && L.ready && openMap[L.id]).map(L => L.id);
+      let pool = null;
+      if (fin) {
+        const mine = LESSONS.filter(L => L.unit === lesson.unit && !L.final && L.ready);
+        const opened = mine.filter(L => openMap[L.id]);
+        pool = (opened.length ? opened : mine).map(L => L.id);
+      }
       const p = Problems.next(lesson.id, level, recent, pool);
       recent.push(p.key); if (fin) recent.push('L' + p.lesson);
       while (recent.length > 10) recent.shift();
       if (fin) p.tag = (LESSONS.find(L => L.id === p.lesson) || {}).no;
       Quiz.show(p, reason, (ok, reward) => {
-        log.push({ type: (fin ? '[' + p.lesson + '차시] ' : '') + p.kind, ok, lesson: p.lesson });
+        log.push({ type: (fin ? '[' + p.tag + '] ' : '') + p.kind, ok, lesson: p.lesson });
         Game.onQuizResult(ok);
         if (reward) Game.applyReward(reward);
         Game.resume();
@@ -91,11 +96,31 @@
   }
   $('#btn-refresh').onclick = () => { Sound.click(); openLessons(); };
 
+  const lessonName = L => (UNITS.find(u => u.id === L.unit) || {}).short + ' ' + L.no;
+  let unit = Store.get('unit', null);
+  const openCount = u => LESSONS.filter(L => L.unit === u.id && L.ready && openMap[L.id]).length;
+  function renderUnits(loading) {
+    // 마지막에 고른 단원 → 없으면 열린 차시가 있는 첫 단원
+    if (!UNITS.some(u => u.id === unit)) {
+      if (loading) unit = null;
+      else unit = (UNITS.find(u => openCount(u)) || UNITS[0]).id;
+    }
+    const bar = $('#unit-bar');
+    bar.innerHTML = '';
+    UNITS.forEach(u => {
+      const b = document.createElement('button'), n = openCount(u);
+      b.className = 'unit-tab' + (u.id === unit ? ' on' : '') + (!loading && !n ? ' closed' : '');
+      b.innerHTML = `<span class="u-icon">${u.icon}</span><span class="u-name">${u.short}</span><span class="u-sub">${loading ? u.term : n ? `${n}개 열림` : '🔒 잠김'}</span>`;
+      b.onclick = () => { Sound.click(); unit = u.id; Store.set('unit', unit); renderLessons(loading); };
+      bar.append(b);
+    });
+  }
   function renderLessons(loading) {
+    renderUnits(loading);
     const grid = $('#lesson-grid');
     grid.innerHTML = '';
     const best = Store.get('best', {});
-    LESSONS.forEach(L => {
+    LESSONS.filter(L => L.unit === (unit || UNITS[0].id)).forEach(L => {
       const isOpen = !!openMap[L.id];
       const card = document.createElement('div');
       card.className = 'lesson' + (isOpen && L.ready ? '' : ' locked');
@@ -121,7 +146,7 @@
     show(null);
     $('#hud').classList.remove('hidden');
     hudCache = {};
-    countdown(() => Game.start({ boss: L.id === 'final' }));
+    countdown(() => Game.start({ boss: !!L.final }));
   }
   function countdown(done) {
     const c = $('#countdown');
@@ -163,10 +188,10 @@
     const isBest = res.score > (best[lesson.id] || 0);
     if (isBest) { best[lesson.id] = res.score; Store.set('best', best); }
     $('.over-title').textContent = isBest && res.score > 0 ? '🎉 내 최고 기록이에요!' : '우주선이 고장 났어요! 💫';
-    $('#rank-title').textContent = `🏆 ${lesson.no} 랭킹`;
+    $('#rank-title').textContent = `🏆 ${lessonName(lesson)} 랭킹`;
     // 단원 평가: 차시별 정답률
     const bd = $('#res-breakdown');
-    if (lesson.id === 'final' && log.length) {
+    if (lesson.final && log.length) {
       const by = {};
       log.forEach(l => { by[l.lesson] = by[l.lesson] || { n: 0, ok: 0 }; by[l.lesson].n++; if (l.ok) by[l.lesson].ok++; });
       bd.innerHTML = '<div class="bd-title">📊 차시별 정답</div>' + LESSONS.filter(L => by[L.id]).map(L => {
@@ -197,7 +222,7 @@
 
   async function showRankModal(L) {
     Sound.click();
-    $('#rank2-title').textContent = `🏆 ${L.no} 랭킹`;
+    $('#rank2-title').textContent = `🏆 ${lessonName(L)} 랭킹`;
     $('#rank2-list').innerHTML = '<div class="rank-empty">불러오는 중…</div>';
     show('#screen-rank');
     const rk = await Api.getRanking(L.id);

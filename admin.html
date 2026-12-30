@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>선생님 관리 화면</title>
-<link rel="stylesheet" href="css/style.css?v=23">
+<link rel="stylesheet" href="css/style.css?v=24">
 <style>
   html, body { overflow: auto; background: linear-gradient(#0d1b3d, #2d4f8a) fixed; }
   .wrap { max-width: 900px; margin: 0 auto; padding: 24px 16px 60px; }
@@ -13,6 +13,9 @@
   .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 6px; border-bottom: 2px dashed #e1ecf8; font-size: 19px; }
   .toggle-row:last-child { border: none; }
   .toggle-row .ready { font-size: 13px; color: #c27c00; margin-left: 6px; }
+  .unit-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 16px; padding: 8px 12px; border-radius: 12px; background: #e9f3ff; }
+  .unit-head h3 { margin: 0; font-weight: normal; font-size: 20px; }
+  .unit-head .small-btn { font-size: 14px; padding: 5px 10px; }
   .sw { position: relative; width: 74px; height: 38px; border-radius: 99px; border: none; background: #cfd8e3; transition: .2s; flex: none; }
   .sw::after { content: '닫힘'; position: absolute; right: 8px; top: 9px; font-size: 14px; color: #fff; }
   .sw::before { content: ''; position: absolute; left: 4px; top: 4px; width: 30px; height: 30px; border-radius: 50%; background: #fff; transition: .2s; }
@@ -65,8 +68,8 @@
   </div>
 </div>
 
-<script src="js/config.js?v=23"></script>
-<script src="js/api.js?v=23"></script>
+<script src="js/config.js?v=24"></script>
+<script src="js/api.js?v=24"></script>
 <script>
 (() => {
   const $ = s => document.querySelector(s);
@@ -84,21 +87,38 @@
   async function load() {
     const st = await Api.getSettings();
     const box = $('#toggles'); box.innerHTML = '';
-    LESSONS.forEach(L => {
+    const sws = {};
+    UNITS.forEach(u => {
+      const mine = LESSONS.filter(L => L.unit === u.id);
+      const head = document.createElement('div'); head.className = 'unit-head';
+      head.innerHTML = `<h3>${u.icon} ${u.term} ${u.title}</h3><span><button class="small-btn all-on">모두 열기</button> <button class="small-btn all-off">모두 닫기</button></span>`;
+      const setAll = async on => {
+        head.querySelectorAll('button').forEach(b => b.disabled = true);
+        try { for (const L of mine) if (!!st.open[L.id] !== on) { await Api.adminSetOpen(pw, L.id, on); st.open[L.id] = on; } }
+        catch (e) { alert('바꾸지 못했어요: ' + e.message); }
+        mine.forEach(L => sws[L.id].classList.toggle('on', !!st.open[L.id]));
+        head.querySelectorAll('button').forEach(b => b.disabled = false);
+      };
+      head.querySelector('.all-on').onclick = () => setAll(true);
+      head.querySelector('.all-off').onclick = () => setAll(false);
+      box.append(head);
+      mine.forEach(L => {
       const row = document.createElement('div'); row.className = 'toggle-row';
       row.innerHTML = `<span>${L.icon} ${L.no} · ${L.title}${L.ready ? '' : '<span class="ready">(게임 준비 중)</span>'}</span>`;
       const sw = document.createElement('button'); sw.className = 'sw' + (st.open[L.id] ? ' on' : '');
       sw.onclick = async () => {
         const next = !sw.classList.contains('on');
         sw.disabled = true;
-        try { await Api.adminSetOpen(pw, L.id, next); sw.classList.toggle('on', next); }
+        try { await Api.adminSetOpen(pw, L.id, next); sw.classList.toggle('on', next); st.open[L.id] = next; }
         catch (e) { alert('바꾸지 못했어요: ' + e.message); }
         sw.disabled = false;
       };
+      sws[L.id] = sw;
       row.append(sw); box.append(row);
+      });
     });
     const sel = $('#rank-lesson');
-    sel.innerHTML = LESSONS.map(L => `<option value="${L.id}">${L.no} · ${L.title}</option>`).join('');
+    sel.innerHTML = UNITS.map(u => `<optgroup label="${u.title}">` + LESSONS.filter(L => L.unit === u.id).map(L => `<option value="${L.id}">${L.no} · ${L.title}</option>`).join('') + '</optgroup>').join('');
     sel.onchange = loadRank;
     loadRank();
     $('#student-url').textContent = location.href.replace(/admin\.html.*$/, '');

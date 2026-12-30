@@ -11,12 +11,45 @@ window.APP_CONFIG = {
   TWIN_STREAK: 2,      // 문제를 몇 번 연속 맞히면 쌍둥이 비행기가 올지
 };
 
-// 차시 목록 (id는 supabase-setup.sql 의 차시 목록과 같아야 합니다)
+// 단원 목록 (2022 개정 교육과정 5학년, 배우는 순서)
+window.UNITS = [
+  { id: 'area', title: '다각형의 둘레와 넓이', short: '둘레와 넓이', term: '5-1', icon: '📏' },
+  { id: 'frac', title: '분수의 곱셈', short: '분수의 곱셈', term: '5-2', icon: '🍕' },
+  { id: 'dec', title: '소수의 곱셈', short: '소수의 곱셈', term: '5-2', icon: '🔢' },
+  { id: 'box', title: '직육면체와 정육면체', short: '직육면체', term: '5-2', icon: '🧊' },
+  { id: 'avg', title: '평균과 가능성', short: '평균과 가능성', term: '5-2', icon: '🎯' },
+];
+
+// 차시 목록 (id는 기록 서버에 저장되는 이름이라 바꾸면 안 돼요. final: 단원 평가)
 window.LESSONS = [
-  { id: '1', no: '1차시', title: '직육면체와 정육면체', sub: '면 · 모서리 · 꼭짓점', icon: '🧊', ready: true },
-  { id: '2', no: '2차시', title: '직육면체의 겨냥도', sub: '보이는 선 · 보이지 않는 선', icon: '✏️', ready: true },
-  { id: '3', no: '3차시', title: '직육면체의 성질', sub: '평행한 면 · 수직인 면', icon: '📐', ready: true },
-  { id: '4', no: '4차시', title: '정육면체의 전개도', sub: '펼치고 접기', icon: '🎁', ready: true },
-  { id: '5', no: '5차시', title: '직육면체의 전개도', sub: '맞닿는 모서리', icon: '📦', ready: true },
-  { id: 'final', no: '단원 평가', title: '외계인 대장전', sub: '열린 차시 문제 모두 · 대왕 외계인 자주 등장', icon: '👑', ready: true },
+  // 다각형의 둘레와 넓이 [6수03-11] [6수03-12] [6수03-13] [6수03-14]
+  { unit: 'area', id: 'ar1', no: '1차시', title: '다각형의 둘레', sub: '정다각형 · 직사각형 · 평행사변형 · 마름모', icon: '📏', ready: true },
+  { unit: 'area', id: 'ar2', no: '2차시', title: '직사각형의 넓이', sub: '1 cm² · 1 m² · 1 km²', icon: '🟦', ready: true },
+  { unit: 'area', id: 'ar3', no: '3차시', title: '평행사변형과 삼각형', sub: '밑변과 높이로 넓이 구하기', icon: '🔺', ready: true },
+  { unit: 'area', id: 'ar4', no: '4차시', title: '마름모와 사다리꼴', sub: '대각선 · 윗변과 아랫변', icon: '🔶', ready: true },
+  { unit: 'area', id: 'arF', no: '단원 평가', title: '도형 요새 대장전', sub: '열린 차시 문제 모두 · 대왕 자주 등장', icon: '👑', ready: true, final: true },
+  // 분수의 곱셈 [6수01-09]
+  { unit: 'frac', id: 'fr1', no: '1차시', title: '(분수) × (자연수)', sub: '여러 번 더하기 · 대분수', icon: '🍕', ready: true },
+  { unit: 'frac', id: 'fr2', no: '2차시', title: '(자연수) × (분수)', sub: '전체의 몇 분의 몇', icon: '🍰', ready: true },
+  { unit: 'frac', id: 'fr3', no: '3차시', title: '(분수) × (분수)', sub: '진분수 · 대분수의 곱셈', icon: '🧩', ready: true },
+  { unit: 'frac', id: 'frF', no: '단원 평가', title: '조각 행성 대장전', sub: '열린 차시 문제 모두 · 대왕 자주 등장', icon: '👑', ready: true, final: true },
+  // 소수의 곱셈 [6수01-13]
+  { unit: 'dec', id: 'dc1', no: '1차시', title: '(소수) × (자연수)', sub: '0.1이 몇 개 · 어림하기', icon: '🥤', ready: true },
+  { unit: 'dec', id: 'dc2', no: '2차시', title: '(자연수) × (소수)', sub: '몇 배 · 크기 비교', icon: '⚖️', ready: true },
+  { unit: 'dec', id: 'dc3', no: '3차시', title: '(소수) × (소수)', sub: '자연수 곱셈으로 계산하기', icon: '🔬', ready: true },
+  { unit: 'dec', id: 'dc4', no: '4차시', title: '곱의 소수점 위치', sub: '10배 · 0.1배 규칙 찾기', icon: '📍', ready: true },
+  { unit: 'dec', id: 'dcF', no: '단원 평가', title: '소수점 성운 대장전', sub: '열린 차시 문제 모두 · 대왕 자주 등장', icon: '👑', ready: true, final: true },
+  // 직육면체와 정육면체
+  { unit: 'box', id: '1', no: '1차시', title: '직육면체와 정육면체', sub: '면 · 모서리 · 꼭짓점', icon: '🧊', ready: true },
+  { unit: 'box', id: '2', no: '2차시', title: '직육면체의 겨냥도', sub: '보이는 선 · 보이지 않는 선', icon: '✏️', ready: true },
+  { unit: 'box', id: '3', no: '3차시', title: '직육면체의 성질', sub: '평행한 면 · 수직인 면', icon: '📐', ready: true },
+  { unit: 'box', id: '4', no: '4차시', title: '정육면체의 전개도', sub: '펼치고 접기', icon: '🎁', ready: true },
+  { unit: 'box', id: '5', no: '5차시', title: '직육면체의 전개도', sub: '맞닿는 모서리', icon: '📦', ready: true },
+  { unit: 'box', id: 'final', no: '단원 평가', title: '외계인 대장전', sub: '열린 차시 문제 모두 · 대왕 외계인 자주 등장', icon: '👑', ready: true, final: true },
+  // 평균과 가능성 [6수04-01] [6수04-04] [6수04-05] [6수04-06]
+  { unit: 'avg', id: 'av1', no: '1차시', title: '평균 구하기', sub: '평균의 뜻 · 표 보고 구하기', icon: '⚖️', ready: true },
+  { unit: 'avg', id: 'av2', no: '2차시', title: '평균 이용하기', sub: '비교하기 · 모르는 자료 값', icon: '📋', ready: true },
+  { unit: 'avg', id: 'av3', no: '3차시', title: '가능성을 말로', sub: '불가능하다 ~ 확실하다', icon: '💬', ready: true },
+  { unit: 'avg', id: 'av4', no: '4차시', title: '가능성을 수로', sub: '0 · ½ · 1', icon: '🎲', ready: true },
+  { unit: 'avg', id: 'avF', no: '단원 평가', title: '행운의 별 대장전', sub: '열린 차시 문제 모두 · 대왕 자주 등장', icon: '👑', ready: true, final: true },
 ];
