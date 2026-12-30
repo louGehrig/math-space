@@ -73,7 +73,7 @@ const Quiz = (() => {
         b.onclick = () => press(k);
         pad.append(b);
       });
-      area.append(disp, el('div', 'tap-hint', '칸을 눌러 골라요. 자연수 칸은 비워도 돼요.'), pad);
+      area.append(disp, el('div', 'tap-hint', '약분할 수 있으면 꼭 <b>약분해서</b> 써요. 자연수 칸은 비워도 돼요.'), pad);
     }
     main.append(area);
 
@@ -108,6 +108,12 @@ const Quiz = (() => {
     if (fr.n === '' && fr.d === '') return fr.w === '' ? null : [w, 1];
     if (fr.n === '' || fr.d === '' || d === 0) return null;
     return [w * d + n, d];
+  }
+  // 더 약분할 수 없고, 대분수라면 분수 부분이 진분수인지 (가분수로만 쓴 기약분수도 인정)
+  function fracReduced() {
+    if (fr.n === '' && fr.d === '') return true;
+    const w = Number(fr.w || 0), n = Number(fr.n), d = Number(fr.d);
+    return Shape.gcd(n, d) === 1 && !(w > 0 && n >= d);
   }
   function renderNum() {
     document.querySelectorAll('#quiz-card .fbox').forEach(b => { b.textContent = fr[b.dataset.at]; b.classList.toggle('on', b.dataset.at === frAt); });
@@ -152,7 +158,7 @@ const Quiz = (() => {
   function check() {
     const btn = $('#quiz-check');
     btn.dataset.locked = '1';
-    let ok;
+    let ok, sameSize = false;
     if (p.type === 'draw') ok = widget.check();
     else if (p.type === 'tap') {
       ok = p.answer.includes(sel);
@@ -163,7 +169,7 @@ const Quiz = (() => {
       });
     }
     else if (p.type === 'num') ok = Math.abs(Number(input) - p.answer) < 1e-9;
-    else if (p.type === 'frac') { const v = fracValue(); ok = v[0] * p.answer[1] === v[1] * p.answer[0]; }   // 크기가 같으면 정답(약분 전도 인정)
+    else if (p.type === 'frac') { const v = fracValue(); sameSize = v[0] * p.answer[1] === v[1] * p.answer[0]; ok = sameSize && fracReduced(); }   // 크기가 같고 약분까지 해야 정답
     else if (p.type === 'ox') ok = sel === p.answer;
     else if (p.multi) ok = sel.size === p.answer.length && p.answer.every(i => sel.has(i));
     else ok = sel === p.answer;
@@ -190,7 +196,7 @@ const Quiz = (() => {
     } else {
       Sound.wrong();
       fb.className = 'quiz-feedback bad';
-      const head = p.type === 'draw' ? '아쉬워요! 빨간 선은 잘못 그린 선, 초록 선은 그려야 했던 선이에요.' : `아쉬워요! 정답은 ${answerText()}`;
+      const head = p.type === 'draw' ? '아쉬워요! 빨간 선은 잘못 그린 선, 초록 선은 그려야 했던 선이에요.' : sameSize ? `크기는 같지만 끝까지 정리하지 않았어요! 약분한 답은 ${answerText()}` : `아쉬워요! 정답은 ${answerText()}`;
       fb.innerHTML = `<b>${head}</b><div class="explain">${p.explain || ''}</div>`;
       btn.textContent = '계속하기 ▶';
     }
