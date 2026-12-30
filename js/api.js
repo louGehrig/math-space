@@ -57,8 +57,8 @@ const Api = (() => {
       return { open, stale: false };
     } catch (e) {
       const cached = Store.get('settings_cache', null);
-      // 한 번도 연결된 적이 없으면 1차시는 열어 두어 게임은 할 수 있게
-      return { open: cached || { '1': true }, stale: true, noCache: !cached };
+      // 한 번도 연결된 적이 없으면 첫 단원 1차시는 열어 두어 게임은 할 수 있게
+      return { open: cached || { ar1: true }, stale: true, noCache: !cached };
     }
   }
 
