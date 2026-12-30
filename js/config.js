@@ -13,9 +13,25 @@ window.APP_CONFIG = {
   CLEAR_QUIZ: 5,       // 차시마다 맞혀야 하는 문제 수
   CLEAR_SECONDS: 120,  // 문제를 다 맞힌 뒤 공격받지 않고 버틸 시간(초)
   CLEAR_HIT_RESETS_QUIZ: false,  // 버티다 공격받으면: false = 시간만 다시, true = 문제까지 처음부터
-  SUPER_NEED: ['area', 'frac', 'dec'],  // 이 단원들을 모두 클리어하면 슈퍼 합체 열쇠를 얻어요
-  SUPER_IN: 'box',     // 슈퍼 합체가 나오는 단원
-  TWIN_STREAK: 2,      // 문제를 몇 번 연속 맞히면 쌍둥이 비행기가 올지
+  // 합체 아이템: need 단원을 모두 클리어하면 in 단원에서만 나와요 (tier 2: 양옆 두 대, 3: 삼각형 편대 + 운석 파괴)
+  FUSIONS: [
+    { tier: 2, icon: '🌟', name: '슈퍼 합체', ship: '황금 편대', power: '공격력 3배!', need: ['area', 'frac', 'dec'], in: 'box' },
+    { tier: 3, icon: '💫', name: '쌍쌍둥이', ship: '쌍쌍둥이 비행기', power: '공격력 4배에 운석까지 파괴!', need: ['area', 'frac', 'dec', 'box'], in: 'avg' },
+  ],
+  // 엔딩: 다른 차시를 모두 클리어한 뒤 이 차시의 문제를 다 맞히고 끝까지 버티면 축하 화면이 나와요
+  ENDING_IN: 'avF',
+  ENDING_SECONDS: 300,
+  // 엔딩 축하 문구 (선생님이 정한 글)
+  ENDING_TEXT: {
+    title: 'Congratulations!',
+    sub: '2027 HAPPY NEW YEAR',
+    wish: '항상 행복하시길.............',
+    // 보내는 사람: fromUntil(한국 시간)까지만 보여요. 공개 코드에서 그대로 검색되지 않게 변환해 두었어요
+    fromUntil: '2027-01-03T00:00:00+09:00',
+    from: ["7J247LKc67aA6rOh7LSI65Ox7ZWZ6rWQIDIwMjbrhYQgNe2VmeuFhCDtlonrs7XtlZwgM+uwmA==", "7KCE7Jqp7Zi4IOyEoOyDneuLmOydtC4uLl5eKg=="],
+  },
+  ENDING_HIT_RESETS: false,  // 공격받으면: false = 하트만 줄고 시간은 이어짐, true = 시간을 처음부터
+  TWIN_STREAK: 2,      // 문제를 몇 번 연속 맞히면 합체 비행기가 올지
 };
 
 // 단원 목록 (2022 개정 교육과정 5학년, 배우는 순서)
