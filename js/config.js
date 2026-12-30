@@ -13,7 +13,7 @@ window.APP_CONFIG = {
   CLEAR_QUIZ: 5,       // 차시마다 맞혀야 하는 문제 수
   CLEAR_SECONDS: 120,  // 문제를 다 맞힌 뒤 공격받지 않고 버틸 시간(초)
   CLEAR_HIT_RESETS_QUIZ: false,  // 버티다 공격받으면: false = 시간만 다시, true = 문제까지 처음부터
-  // 합체 아이템: need 단원을 모두 클리어하면 in 단원에서만 나와요 (tier 2: 양옆 두 대, 3: 위에 한 대 더 + 운석 파괴)
+  // 합체 아이템: need 단원을 모두 클리어하면 in 단원에서만 나와요 (tier 2: 양옆 두 대, 3: 삼각형 편대 + 운석 파괴)
   FUSIONS: [
     { tier: 2, icon: '🌟', name: '슈퍼 합체', ship: '황금 편대', power: '공격력 3배!', need: ['area', 'frac', 'dec'], in: 'box' },
     { tier: 3, icon: '💫', name: '쌍쌍둥이', ship: '쌍쌍둥이 비행기', power: '공격력 4배에 운석까지 파괴!', need: ['area', 'frac', 'dec', 'box'], in: 'avg' },

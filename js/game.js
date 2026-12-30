@@ -340,9 +340,10 @@ const Game = (() => {
   let mode = 'menu', s = null, last = 0, clock = 0, scrollY = 0;
   let VW = 320, VH = 240, PXX = 3, PXY = 3, U = 2.4;   // U = 화면 높이의 1%
   const ship = { x: 160, y: 200, tx: 160, ty: 200, tilt: 0 };
-  // 합체 단계 s.twin: 0 혼자, 1 쌍둥이(×2), 2 슈퍼 합체(양옆에 황금 비행기, ×3), 3 쌍쌍둥이(위에 한 대 더, ×4, 운석 파괴)
+  // 합체 단계 s.twin: 0 혼자, 1 쌍둥이(×2), 2 슈퍼 합체(양옆에 황금 비행기, ×3), 3 쌍쌍둥이(원래 비행기가 앞, 황금 비행기 둘이 뒤인 삼각형, ×4, 운석 파괴)
   const wingX = () => (!s || !s.twin ? 0 : s.twin >= 2 ? 12 : 7);   // 가운데에서 떨어진 거리
-  const TOP_Y = -17;            // 쌍쌍둥이에서 위에 붙는 비행기 위치
+  const BACK_Y = 13;            // 쌍쌍둥이에서 뒤에 서는 황금 비행기 위치
+  const backY = () => (s && s.twin === 3 ? BACK_Y : 0);
   const FUSE = {
     2: { come: '🌟 황금 편대 출현! 슈퍼 합체하세요', done: '🌟 슈퍼 합체 완료! 공격력 세 배!', glow: '#ffd23a', color: '#ffe066' },
     3: { come: '💫 쌍쌍둥이 출현! 합체하세요', done: '💫 쌍쌍둥이 합체! 운석도 부숴요!', glow: '#8ff0ff', color: '#aef0ff' },
@@ -414,7 +415,7 @@ const Game = (() => {
   function clampTarget() {
     const m = 7 + wingX();                           // 합체 중에는 폭이 넓어져요
     ship.tx = Math.max(m, Math.min(VW - m, ship.tx));
-    ship.ty = Math.max(minY(), Math.min(VH - 12, ship.ty));
+    ship.ty = Math.max(minY(), Math.min(VH - 12 - backY(), ship.ty));
   }
 
   // ---------- 판 시작/정지 ----------
@@ -587,8 +588,8 @@ const Game = (() => {
     const spread = s.triple > 0 ? [-0.22, 0, 0.22] : [0];
     const sp = 170 * U;
     const wx = wingX(), guns = s.twin >= 2 ? [-wx, 0, wx] : s.twin ? [-wx, wx] : [0];
-    for (const gx of guns) for (const a of spread) s.shots.push({ x: ship.x + gx + Math.sin(a) * 2, y: ship.y - 9, vx: Math.sin(a) * sp, vy: -Math.cos(a) * sp, gold: s.twin >= 2 && gx !== 0 });
-    if (s.twin === 3) for (const a of spread) s.shots.push({ x: ship.x + Math.sin(a) * 2, y: ship.y - 9 + TOP_Y, vx: Math.sin(a) * sp, vy: -Math.cos(a) * sp, gold: true });
+    for (const gx of guns) for (const a of spread) s.shots.push({ x: ship.x + gx + Math.sin(a) * 2, y: ship.y - 9 + (gx ? backY() : 0), vx: Math.sin(a) * sp, vy: -Math.cos(a) * sp, gold: s.twin >= 2 && gx !== 0 });
+    if (s.twin === 3) for (const a of spread) s.shots.push({ x: ship.x + Math.sin(a) * 2, y: ship.y - 15, vx: Math.sin(a) * sp, vy: -Math.cos(a) * sp, gold: true });
     s.fireCd = s.rapid > 0 ? 0.1 : 0.2;
     s.muzzle = 0.06;
     Sound.shoot();
@@ -627,7 +628,7 @@ const Game = (() => {
       const x = ship.x + wingX(), sup = s.twin >= 2;
       s.twin--; s.inv = 1.6; s.shake = 0.3; s.combo = 0;
       burst(x, ship.y, sup ? 'star' : 'diver', 30, 1);
-      addText(ship.x, ship.y - 16, sup ? '황금 비행기가 지켜 줬어요!' : '쌍둥이가 지켜 줬어요!', '#ffb3e0', 26);
+      addText(ship.x, ship.y - 16, s.twin === 2 ? '쌍쌍둥이가 막아 줬어요!' : sup ? '황금 비행기가 지켜 줬어요!' : '쌍둥이가 지켜 줬어요!', '#ffb3e0', 26);
       Sound.hurt();
       return false;
     }
@@ -958,9 +959,9 @@ const Game = (() => {
     // 내려오는 쌍둥이 비행기
     for (const w of s.twinItems) {
       g.globalAlpha = 0.3 + 0.2 * Math.sin(clock * 8);
-      g.fillStyle = FUSE[s.twinMax].glow; g.beginPath(); g.arc(Math.round(w.x), Math.round(w.y), 13 + Math.sin(clock * 6), 0, 7); g.fill();
+      g.fillStyle = FUSE[s.twinMax].glow; g.beginPath(); g.arc(Math.round(w.x), Math.round(w.y), (s.twinMax === 3 ? 20 : 13) + Math.sin(clock * 6), 0, 7); g.fill();
       g.globalAlpha = 1;
-      if (s.twinMax === 3) { drawSpr(SPR.gold, w.x - 7, w.y + 4); drawSpr(SPR.gold, w.x + 7, w.y + 4); drawSpr(SPR.twin, w.x, w.y - 6); }
+      if (s.twinMax === 3) { drawSpr(SPR.gold, w.x - 11, w.y + 7); drawSpr(SPR.gold, w.x + 11, w.y + 7); drawSpr(SPR.ship, w.x, w.y - 6); }
       else drawSpr(SPR.gold, w.x, w.y);
     }
     // 로켓
@@ -977,9 +978,8 @@ const Game = (() => {
   function drawShip(playing) {
     const wx = wingX();
     if (wx && playing && s.twin >= 2) {
-      if (s.twin === 3) drawOneShip(true, 0, SPR.twin, TOP_Y);
-      drawOneShip(true, -wx, SPR.gold); drawOneShip(true, wx, SPR.gold); drawOneShip(true, 0, SPR.ship); }
-    else if (wx && playing) { drawOneShip(true, -wx, SPR.ship); drawOneShip(true, wx, SPR.twin); }
+      drawOneShip(true, -wx, SPR.gold, backY()); drawOneShip(true, wx, SPR.gold, backY()); drawOneShip(true, 0, SPR.ship); }
+    else if (wx && playing) { drawOneShip(true, -wx, SPR.ship); drawOneShip(true, wx, SPR.gold); }
     else drawOneShip(playing, 0, SPR.ship);
     if (s && s.shield > 0 && playing) {
       const g = ctx, x = Math.round(ship.x), y = Math.round(ship.y);

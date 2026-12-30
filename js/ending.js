@@ -40,7 +40,7 @@ window.Ending = (() => {
     const paper = Array.from({ length: 70 }, () => ({ x: Math.random(), y: -Math.random(), v: 0.07 + Math.random() * 0.1, p: Math.random() * 6, c: COLORS[(Math.random() * COLORS.length) | 0] }));
     const rockets = [], sparks = [];
     let t = 0, last = performance.now(), next = 0.2;
-    const fleet = [[-15, 0, 'gold'], [15, 0, 'gold'], [0, 0, 'ship'], [0, -17, 'twin']];
+    const fleet = [[-13, 8, 'gold'], [13, 8, 'gold'], [0, -7, 'ship']];
     function boom(x, y) {
       const c = COLORS[(Math.random() * COLORS.length) | 0], c2 = COLORS[(Math.random() * COLORS.length) | 0], ring = Math.random() < 0.4, n = 80, k = 0.8 + Math.random() * 0.9;
       for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, v = (ring ? (i % 2 ? 46 : 26) : 8 + Math.random() * 44) * k; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 1.3 + Math.random() * 0.9, c: i % 3 ? c : c2 }); }
@@ -66,7 +66,7 @@ window.Ending = (() => {
       for (const [x, y, k] of fleet) {
         const sp = Game.sprite(k); if (!sp) continue;
         const X = Math.round(fx + x - sp.width / 2), Y = Math.round(fy + y - sp.height / 2);
-        if (k !== 'twin') { g.fillStyle = '#ff8a1e'; g.fillRect(X + (sp.width >> 1) - 1, Y + sp.height, 3, 3 + (t * 20 | 0) % 3); g.fillStyle = '#ffd23a'; g.fillRect(X + (sp.width >> 1), Y + sp.height, 1, 3); }
+        { g.fillStyle = '#ff8a1e'; g.fillRect(X + (sp.width >> 1) - 1, Y + sp.height, 3, 3 + (t * 20 | 0) % 3); g.fillStyle = '#ffd23a'; g.fillRect(X + (sp.width >> 1), Y + sp.height, 1, 3); }
         g.drawImage(sp, X, Y);
       }
       if (!calm()) raf = requestAnimationFrame(frame);
