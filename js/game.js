@@ -424,7 +424,8 @@ const Game = (() => {
       bossEvery: opts.boss ? 2 : 4, bossMode: !!opts.boss, bossWave: 0,
       fireCd: 0, freeze: 0, triple: 0, rapid: 0, shield: 0, shake: 0, flash: 0, hurt: 0, inv: 0,
       kills: 0, combo: 0, quizStreak: 0, banner: null, rage: 0, comboPop: 0, comboText: '', starsGot: 0,
-      twin: 0, twinMax: opts.super ? 2 : 1, twinT: null, twinItems: [],
+      twin: 0, twinMax: opts.super ? 2 : 0,     // 합체는 열쇠를 얻은 뒤 직육면체에서만
+      twinT: null, twinItems: [],
     };
     ship.x = ship.tx = VW / 2; ship.y = ship.ty = VH * 0.8; ship.tilt = 0; drag = null;
     mode = 'play';
@@ -549,9 +550,8 @@ const Game = (() => {
     a.fireT = 2.5; a.summonT = 6;
   }
 
-  // 쌍둥이 비행기: 연속 정답이나 대왕 격파로 내려와요. 받으면 합체해서 공격력 두 배!
-  // 부딪히면 하트 대신 쌍둥이가 떨어져 나가요.
-  // 슈퍼 합체가 열린 판에서는 황금 비행기가 와요. 부딪힐 때마다 한 대씩 떨어져 나가요.
+  // 합체 비행기: 슈퍼 합체 열쇠를 얻은 뒤 직육면체 단원에서만 나와요(twinMax 0이면 나오지 않음).
+  // 연속 정답이나 대왕 격파로 황금 비행기가 오고, 부딪힐 때마다 하트 대신 한 대씩 떨어져 나가요.
   function callTwin(delay) { if (s.twin < s.twinMax && !s.twinItems.length && s.twinT == null) s.twinT = delay; }
   function updateTwin(dt) {
     if (s.twinT != null) {
