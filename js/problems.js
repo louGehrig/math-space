@@ -647,7 +647,8 @@ const Problems = (() => {
   // 심화(min: 2) 문제는 반드시 주관식(num·frac·letter)이어야 해요. 보기 고르기 금지
   // level: 0(기본) 1(적용) 2(심화). recent: 최근 문제 key 목록
   // 단원 평가: pool(그 단원의 열린 차시 목록) 중에서 차시를 먼저 고르게 뽑고, 그 차시의 문제를 냄
-  function next(lessonId, level, recent, pool) {
+  // mission: 클리어 도전 중이면 O/X는 내지 않아요(기회가 세 번이면 찍어도 맞으니까)
+  function next(lessonId, level, recent, pool, mission) {
     let from = lessonId;
     if (pool) {
       const ids = pool.filter(id => BANK[id]);
@@ -656,14 +657,17 @@ const Problems = (() => {
     }
     const gens = BANK[from] || L1;
     const avail = gens.filter(g => g.min <= level);
-    for (let tries = 0; tries < 25; tries++) {
+    for (let tries = 0; tries < 60; tries++) {
       // 높은 단계 문제를 조금 더 자주
       const weights = avail.map(g => g.w * (g.min === level && level > 0 ? 1.6 : 1));
       let r = Math.random() * weights.reduce((x, y) => x + y, 0), gi = 0;
       while (r > weights[gi]) { r -= weights[gi]; gi++; }
       const p = avail[gi].make(level);
+      if (mission && p.type === 'ox') continue;
       p.lesson = from;
-      if (!recent.includes(p.key) || tries === 24) return p;
+      // 틀렸을 때 같은 유형의 새 문제 (보기 고르기 문제는 남은 보기로 맞히지 못하게 새로 내요)
+      p.again = () => { for (let k = 0; ; k++) { const q = avail[gi].make(level); if (q.type === p.type && (q.key !== p.key || k > 20)) return Object.assign(q, { lesson: from, tag: p.tag, again: p.again }); } };
+      if (!recent.includes(p.key) || tries > 40) return p;
     }
   }
 

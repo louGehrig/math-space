@@ -220,7 +220,8 @@ const Sketch = (() => {
       strokes.forEach(s => units(s.a, s.b).forEach(u => { if (!givenKeys.has(u)) m.set(u, s.dash); }));
       return m;
     }
-    function check() {
+    // quiet: 아직 기회가 남았으면 정답 선을 보여 주지 않아요
+    function check(quiet) {
       locked = true; start = null; render();
       tools.querySelectorAll('button').forEach(b => b.disabled = true);
       const want = unitMap(pz.edges), mine = studentMap();
@@ -229,6 +230,7 @@ const Sketch = (() => {
       const wrong = [], missing = [];
       for (const [k, d] of mine) if (want.get(k) !== d) { ok = false; wrong.push(k); }
       for (const [k, d] of want) if (mine.get(k) !== d) { ok = false; missing.push([k, d]); }
+      if (quiet && !ok) return false;
       // 결과 표시: 틀린 선 빨강, 빠진 선 초록(흐리게)
       const parse = k => k.split('|').map(s => s.split(',').map(Number));
       missing.forEach(([k, d]) => { const [a, b] = parse(k); line(gReveal, a, b, { color: '#2bb673', dash: d, w: 6, op: 0.8 }); });

@@ -340,7 +340,8 @@ const Game = (() => {
   let mode = 'menu', s = null, last = 0, clock = 0, scrollY = 0;
   let VW = 320, VH = 240, PXX = 3, PXY = 3, U = 2.4;   // U = 화면 높이의 1%
   const ship = { x: 160, y: 200, tx: 160, ty: 200, tilt: 0 };
-  const TWIN_X = 7;                                // 합체했을 때 가운데에서 떨어진 거리
+  // 합체 단계 s.twin: 0 혼자, 1 쌍둥이(×2), 2 슈퍼 합체(양옆에 황금 비행기, ×3)
+  const wingX = () => (!s || !s.twin ? 0 : s.twin === 2 ? 12 : 7);   // 가운데에서 떨어진 거리
   let keys = {}, drag = null, usingMouse = false;
   let deco = [];
 
@@ -354,6 +355,8 @@ const Game = (() => {
     for (const k of ['grunt', 'crab', 'diver', 'star', 'capsule', 'boss']) { SPR[k] = makeSprite(MAPS[k]); SPR[k + 'F'] = flashSprite(SPR[k]); SPR[k + 'I'] = freezeSprite(SPR[k]); }
     // 쌍둥이 비행기: 같은 모양, 분홍·청록 빛깔
     SPR.twin = makeSprite(MAPS.ship.map(r => r.replace(/[bcor]/g, c => ({ b: 'm', c: 'e', o: 't', r: 'T' }[c]))));
+    // 슈퍼 합체용 황금 비행기
+    SPR.gold = makeSprite(MAPS.ship.map(r => r.replace(/[wgbor]/g, c => ({ w: 'h', g: 'y', b: 'x', o: 'Y', r: 'o' }[c]))));
     SPR.rocks = [];
     for (let i = 0; i < 12; i++) SPR.rocks.push(makeRock([5, 6, 8, 10, 12, 15][i % 6], i + 1));
     const t = document.getElementById('title-ship');
@@ -404,7 +407,7 @@ const Game = (() => {
   const minY = () => VH * 0.3;
   function setTarget(x, y) { ship.tx = x; ship.ty = y; clampTarget(); }
   function clampTarget() {
-    const m = s && s.twin ? 7 + TWIN_X : 7;          // 합체 중에는 폭이 두 배
+    const m = 7 + wingX();                           // 합체 중에는 폭이 넓어져요
     ship.tx = Math.max(m, Math.min(VW - m, ship.tx));
     ship.ty = Math.max(minY(), Math.min(VH - 12, ship.ty));
   }
@@ -413,14 +416,15 @@ const Game = (() => {
   function start(opts) {
     opts = opts || {};
     s = {
-      t: 0, score: 0, lives: APP_CONFIG.START_LIVES, anger: 1, wave: 1,
+      t: 0, d: 0, hold: null,     // d: 난이도 시계(버티기 중에는 멈춤), hold: 버티기 남은 시간(초)
+      score: 0, lives: APP_CONFIG.START_LIVES, anger: 1, wave: 1,
       aliens: [], rocks: [], shots: [], ebullets: [], stars: [], parts: [], texts: [],
       rockT: 2.5, alienT: 1.0, formT: 14, giftT: 9 + Math.random() * 4, starT: 4,
       quizT: opts.boss ? 20 : APP_CONFIG.QUIZ_INTERVAL, quizInterval: opts.boss ? 20 : APP_CONFIG.QUIZ_INTERVAL,
       bossEvery: opts.boss ? 2 : 4, bossMode: !!opts.boss, bossWave: 0,
       fireCd: 0, freeze: 0, triple: 0, rapid: 0, shield: 0, shake: 0, flash: 0, hurt: 0, inv: 0,
       kills: 0, combo: 0, quizStreak: 0, banner: null, rage: 0, comboPop: 0, comboText: '', starsGot: 0,
-      twin: false, twinT: null, twinItems: [],
+      twin: 0, twinMax: opts.super ? 2 : 1, twinT: null, twinItems: [],
     };
     ship.x = ship.tx = VW / 2; ship.y = ship.ty = VH * 0.8; ship.tilt = 0; drag = null;
     mode = 'play';
@@ -507,7 +511,7 @@ const Game = (() => {
     const r = sp.width / 2 - 2;
     const big = r > 11;
     const x = r + Math.random() * (VW - r * 2);
-    const speed = (big ? 11 : 15 + Math.random() * 8) * U * (1 + Math.min(s.t, 240) * 0.002);
+    const speed = (big ? 11 : 15 + Math.random() * 8) * U * (1 + (s.hold != null ? 0 : Math.min(s.d, 240)) * 0.002);
     const ang = (Math.random() - 0.5) * 0.5;
     s.rocks.push({ x, y: -r - 2, r, sp, vx: Math.sin(ang) * speed, vy: Math.cos(ang) * speed, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 2 });
   }
@@ -521,7 +525,7 @@ const Game = (() => {
     return a;
   }
   function spawnAlien() {
-    const w = s.wave, r = Math.random();
+    const w = s.hold != null ? 1 : s.wave, r = Math.random();      // 버티기 중에는 늘 난이도 1
     let type = 'grunt';
     if (w >= 2 && r < 0.35) type = 'crab';
     if (w >= 3 && r > 0.75) type = 'diver';
@@ -547,14 +551,15 @@ const Game = (() => {
 
   // 쌍둥이 비행기: 연속 정답이나 대왕 격파로 내려와요. 받으면 합체해서 공격력 두 배!
   // 부딪히면 하트 대신 쌍둥이가 떨어져 나가요.
-  function callTwin(delay) { if (!s.twin && !s.twinItems.length && s.twinT == null) s.twinT = delay; }
+  // 슈퍼 합체가 열린 판에서는 황금 비행기가 와요. 부딪힐 때마다 한 대씩 떨어져 나가요.
+  function callTwin(delay) { if (s.twin < s.twinMax && !s.twinItems.length && s.twinT == null) s.twinT = delay; }
   function updateTwin(dt) {
     if (s.twinT != null) {
       s.twinT -= dt;
       if (s.twinT <= 0) {
         s.twinT = null;
         s.twinItems.push({ x: VW * (0.25 + Math.random() * 0.5), y: -12, ph: 0 });
-        showBanner('🚀 쌍둥이 비행기 출현! 합체하세요', '#ffb3e0');
+        showBanner(s.twinMax === 2 ? '🌟 황금 편대 출현! 슈퍼 합체하세요' : '🚀 쌍둥이 비행기 출현! 합체하세요', s.twinMax === 2 ? '#ffe066' : '#ffb3e0');
         Sound.gift();
       }
     }
@@ -562,9 +567,9 @@ const Game = (() => {
       w.ph += dt; w.y += 14 * U * dt; w.x += Math.cos(w.ph * 1.5) * 10 * U * dt;
       w.x = Math.max(10, Math.min(VW - 10, w.x));
       if (Math.hypot(ship.x - w.x, ship.y - w.y) < 15) {
-        w.dead = true; s.twin = true; s.flash = 0.2; s.inv = Math.max(s.inv, 1); clampTarget();
+        w.dead = true; s.twin = s.twinMax; s.flash = 0.2; s.inv = Math.max(s.inv, 1); clampTarget();
         burst(w.x, w.y, 'diver', 30, 1);
-        showBanner('🚀🚀 합체 완료! 공격력 두 배!', '#ffe066');
+        showBanner(s.twin === 2 ? '🌟 슈퍼 합체 완료! 공격력 세 배!' : '🚀🚀 합체 완료! 공격력 두 배!', '#ffe066');
         Sound.combo();
       } else if (w.y > VH + 14) w.dead = true;
     }
@@ -574,8 +579,8 @@ const Game = (() => {
   function fire() {
     const spread = s.triple > 0 ? [-0.22, 0, 0.22] : [0];
     const sp = 170 * U;
-    const guns = s.twin ? [-TWIN_X, TWIN_X] : [0];
-    for (const gx of guns) for (const a of spread) s.shots.push({ x: ship.x + gx + Math.sin(a) * 2, y: ship.y - 9, vx: Math.sin(a) * sp, vy: -Math.cos(a) * sp });
+    const wx = wingX(), guns = s.twin === 2 ? [-wx, 0, wx] : s.twin ? [-wx, wx] : [0];
+    for (const gx of guns) for (const a of spread) s.shots.push({ x: ship.x + gx + Math.sin(a) * 2, y: ship.y - 9, vx: Math.sin(a) * sp, vy: -Math.cos(a) * sp, gold: s.twin === 2 && gx !== 0 });
     s.fireCd = s.rapid > 0 ? 0.1 : 0.2;
     s.muzzle = 0.06;
     Sound.shoot();
@@ -611,12 +616,14 @@ const Game = (() => {
   function hurtPlayer(by) {
     if (s.inv > 0 || s.shield > 0) return false;
     if (s.twin) {                                    // 쌍둥이가 대신 막아 줘요
-      s.twin = false; s.inv = 1.6; s.shake = 0.3; s.combo = 0;
-      burst(ship.x + TWIN_X, ship.y, 'diver', 30, 1);
-      addText(ship.x, ship.y - 16, '쌍둥이가 지켜 줬어요!', '#ffb3e0', 26);
+      const x = ship.x + wingX(), sup = s.twin === 2;
+      s.twin = sup ? 1 : 0; s.inv = 1.6; s.shake = 0.3; s.combo = 0;
+      burst(x, ship.y, sup ? 'star' : 'diver', 30, 1);
+      addText(ship.x, ship.y - 16, sup ? '황금 비행기가 지켜 줬어요!' : '쌍둥이가 지켜 줬어요!', '#ffb3e0', 26);
       Sound.hurt();
       return false;
     }
+    if (s.hold != null && hooks.onHoldHit) hooks.onHoldHit();
     s.lives--; s.hurt = 0.6; s.shake = 0.45; s.combo = 0; s.inv = 1.6;
     burst(ship.x, ship.y, 'ship', 26, 1);
     Sound.hurt();
@@ -628,9 +635,11 @@ const Game = (() => {
   // ---------- 업데이트 ----------
   function update(dt) {
     s.t += dt;
+    if (s.hold == null) s.d += dt;
+    else if ((s.hold -= dt) <= 0) { s.hold = null; s.quizT = s.quizInterval; if (hooks.onHoldDone) hooks.onHoldDone(); }
     for (const k of ['freeze', 'triple', 'rapid', 'shield', 'shake', 'flash', 'hurt', 'inv', 'comboPop', 'rage', 'muzzle']) s[k] = Math.max(0, (s[k] || 0) - dt);
     if (s.banner) { s.banner.t -= dt; if (s.banner.t <= 0) s.banner = null; }
-    const wave = 1 + Math.floor(s.t / 30);
+    const wave = 1 + Math.floor(s.d / 30);
     if (wave !== s.wave) {
       s.wave = wave; Sound.wave();
       if (wave % s.bossEvery === 0 && s.bossWave !== wave) { s.bossWave = wave; spawnBoss(); showBanner('⚠ 대왕 외계인 등장!', '#ffb3c1'); }
@@ -638,7 +647,7 @@ const Game = (() => {
     }
     if (s.bossT != null) { s.bossT -= dt; if (s.bossT <= 0) { s.bossT = null; spawnBoss(); showBanner('⚠ 대왕 외계인 등장!', '#ffb3c1'); } }
 
-    s.quizT -= dt;
+    if (s.hold == null) s.quizT -= dt;
     if (s.quizT <= 0) { triggerQuiz('timer'); return; }
 
     // 로켓 이동
@@ -658,15 +667,16 @@ const Game = (() => {
     const angerF = s.anger * (s.rage > 0 ? 1.4 : 1);
     const bossAlive = s.aliens.some(a => a.boss && !a.dead);
 
+    const dif = s.hold != null ? 0 : s.d;
     // 생성
     if (!frozen) {
       s.rockT -= dt;
-      if (s.rockT <= 0) { spawnRock(); s.rockT = Math.max(0.6, 2.4 - s.t * 0.009) * (0.6 + Math.random() * 0.8); }
+      if (s.rockT <= 0) { spawnRock(); s.rockT = Math.max(0.6, 2.4 - dif * 0.009) * (0.6 + Math.random() * 0.8); }
       s.alienT -= dt;
-      if (s.alienT <= 0) { spawnAlien(); s.alienT = Math.max(0.45, 1.7 - s.t * 0.007) * (0.7 + Math.random() * 0.6) * (s.rage > 0 ? 0.5 : 1) * (bossAlive ? 2.5 : 1); }
+      if (s.alienT <= 0) { spawnAlien(); s.alienT = Math.max(0.45, 1.7 - dif * 0.007) * (0.7 + Math.random() * 0.6) * (s.rage > 0 ? 0.5 : 1) * (bossAlive ? 2.5 : 1); }
       s.formT -= dt;
       if (s.formT <= 0) { if (!bossAlive) spawnFormation(); s.formT = 22 + Math.random() * 10; }
-      s.giftT -= dt;
+      if (s.hold == null) s.giftT -= dt;
       if (s.giftT <= 0) { makeAlien('capsule', 16 + Math.random() * (VW - 32), -12); s.giftT = 15 + Math.random() * 8; }
       s.starT -= dt;
       if (s.starT <= 0) { dropStar(8 + Math.random() * (VW - 16), -8); s.starT = 3 + Math.random() * 4; }
@@ -762,7 +772,7 @@ const Game = (() => {
 
     // 충돌: 로켓 ↔ 운석·외계인·적 총알 (로켓 판정은 실제 그림보다 조금 작게)
     const sr = 4.5;
-    const hx = s.twin ? TWIN_X : 0;
+    const hx = wingX();
     const nearX = x => Math.max(0, Math.abs(ship.x - x) - hx);   // 합체 중에는 옆으로 넓어져요
     for (const r of s.rocks) {
       if (r.dead) continue;
@@ -914,7 +924,7 @@ const Game = (() => {
     }
     // 레이저
     for (const b of s.shots) {
-      g.fillStyle = '#aee8ff'; g.fillRect(Math.round(b.x) - 1, Math.round(b.y) - 3, 2, 6);
+      g.fillStyle = b.gold ? '#ffb020' : '#aee8ff'; g.fillRect(Math.round(b.x) - 1, Math.round(b.y) - 3, 2, 6);
       g.fillStyle = '#ffffff'; g.fillRect(Math.round(b.x), Math.round(b.y) - 3, 1, 4);
     }
     // 적 총알 (분홍 구슬)
@@ -926,9 +936,9 @@ const Game = (() => {
     // 내려오는 쌍둥이 비행기
     for (const w of s.twinItems) {
       g.globalAlpha = 0.3 + 0.2 * Math.sin(clock * 8);
-      g.fillStyle = '#ff9fe0'; g.beginPath(); g.arc(Math.round(w.x), Math.round(w.y), 13 + Math.sin(clock * 6), 0, 7); g.fill();
+      g.fillStyle = s.twinMax === 2 ? '#ffd23a' : '#ff9fe0'; g.beginPath(); g.arc(Math.round(w.x), Math.round(w.y), 13 + Math.sin(clock * 6), 0, 7); g.fill();
       g.globalAlpha = 1;
-      drawSpr(SPR.twin, w.x, w.y);
+      drawSpr(s.twinMax === 2 ? SPR.gold : SPR.twin, w.x, w.y);
     }
     // 로켓
     const blink = s.inv > 0 && Math.floor(s.inv * 12) % 2 === 0;
@@ -942,12 +952,14 @@ const Game = (() => {
   }
 
   function drawShip(playing) {
-    if (s && s.twin && playing) { drawOneShip(true, -TWIN_X, SPR.ship); drawOneShip(true, TWIN_X, SPR.twin); }
+    const wx = wingX();
+    if (wx && playing && s.twin === 2) { drawOneShip(true, -wx, SPR.gold); drawOneShip(true, wx, SPR.gold); drawOneShip(true, 0, SPR.ship); }
+    else if (wx && playing) { drawOneShip(true, -wx, SPR.ship); drawOneShip(true, wx, SPR.twin); }
     else drawOneShip(playing, 0, SPR.ship);
     if (s && s.shield > 0 && playing) {
       const g = ctx, x = Math.round(ship.x), y = Math.round(ship.y);
       if (s.shield > 2 || Math.floor(clock * 10) % 2) {
-        g.strokeStyle = 'rgba(120,230,255,0.85)'; g.lineWidth = 1; g.beginPath(); g.arc(x + 0.5, y + 1.5, (s.twin ? 19 : 14) + Math.sin(clock * 8), 0, 7); g.stroke();
+        g.strokeStyle = 'rgba(120,230,255,0.85)'; g.lineWidth = 1; g.beginPath(); g.arc(x + 0.5, y + 1.5, (14 + wx * 0.8) + Math.sin(clock * 8), 0, 7); g.stroke();
         g.fillStyle = 'rgba(120,230,255,0.12)'; g.fill();
       }
     }
@@ -1025,7 +1037,14 @@ const Game = (() => {
   function _step(sec) { for (let i = 0; i < sec * 30 && mode === 'play'; i++) { update(1 / 30); clock += 1 / 30; updateParts(1 / 30); } render(); }
   function _move(x, y) { setTarget(x * VW, (y == null ? 0.8 : y) * VH); }
 
-  return { init, start, pause, resume, stop, getState, getMode, onQuizResult, rewardChoices, applyReward, _step, _move, _spawnBoss: () => spawnBoss() };
+  // 버티기 시작: 화면을 비우고 시작해요. 이 동안에는 문제와 대왕이 나오지 않고 늘 난이도 1이에요
+  function startHold(sec) {
+    s.hold = sec; s.bossT = null; s.rage = 0; s.anger = 1;
+    s.rocks = []; s.aliens = []; s.ebullets = [];
+    s.formT = Math.max(s.formT, 12);
+  }
+  function stopHold() { s.hold = null; s.quizT = s.quizInterval; }
+  return { startHold, stopHold, banner: showBanner, init, start, pause, resume, stop, getState, getMode, onQuizResult, rewardChoices, applyReward, _step, _move, _spawnBoss: () => spawnBoss() };
 })();
 
 // ===== 효과음 (파일 없이 코드로 만든 소리) =====

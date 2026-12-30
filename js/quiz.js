@@ -7,14 +7,17 @@ const Quiz = (() => {
 
   function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 
-  function show(problem, reason, onDone) {
+  // left: 남은 기회, failText: 마지막까지 틀렸을 때 버튼 글자
+  let left = 1, why = '', failText = '';
+  function show(problem, reason, onDone, opts) {
+    left = (opts && opts.tries) || 1; why = reason; failText = (opts && opts.failText) || '계속하기 ▶';
     p = problem; done = onDone; input = ''; fr = { w: '', n: '', d: '' }; frAt = 'n';
     sel = p.type === 'mc' && p.multi ? new Set() : null;
     widget = null;
     const box = $('#quiz-card');
     box.innerHTML = '';
     box.classList.toggle('draw-card', p.type === 'draw');
-    box.append(el('div', 'quiz-tag', (reason === 'gift' ? '❓ 미스터리 캡슐 문제!' : '📡 우주 통신 문제!') + (p.tag ? ' · 📚 ' + p.tag : '')));
+    box.append(el('div', 'quiz-tag', (reason === 'gift' ? '❓ 미스터리 캡슐 문제!' : '📡 우주 통신 문제!') + (p.tag ? ' · 📚 ' + p.tag : '') + ` · 기회 ${left}번`));
     box.append(el('div', 'quiz-text', p.text + (p.multi ? ' <span class="multi">(정답 여러 개)</span>' : '')));
     const main = el('div', 'quiz-main' + (p.figure && p.type !== 'mc' && p.type !== 'tap' ? ' side' : ''));
     if (p.figure) main.append(el('div', 'quiz-fig', p.figure));
@@ -168,12 +171,13 @@ const Quiz = (() => {
     const btn = $('#quiz-check');
     btn.dataset.locked = '1';
     let ok, sameSize = false;
-    if (p.type === 'draw') ok = widget.check();
+    const more = left > 1;       // 틀려도 다시 풀 기회가 있는지
+    if (p.type === 'draw') ok = widget.check(more);
     else if (p.type === 'tap') {
       ok = p.answer.includes(sel);
       document.querySelectorAll('#quiz-card .face-hit').forEach(x => {
         x.classList.add('locked');
-        if (p.answer.includes(x.dataset.face) && (ok ? x.dataset.face === sel : true)) x.classList.add('right');
+        if (p.answer.includes(x.dataset.face) && (ok ? x.dataset.face === sel : !more)) x.classList.add('right');
         else if (x.dataset.face === sel) x.classList.add('wrong');
       });
     }
@@ -190,7 +194,7 @@ const Quiz = (() => {
       let isAns;
       if (p.type === 'ox') isAns = (i === 0) === p.answer;
       else isAns = p.multi ? p.answer.includes(i) : p.answer === i;
-      if (isAns) b.classList.add('right');
+      if (isAns && (ok || !more)) b.classList.add('right');
       else if (b.classList.contains('picked')) b.classList.add('wrong');
     });
     document.querySelectorAll('#quiz-card .key').forEach(b => b.disabled = true);
@@ -203,12 +207,22 @@ const Quiz = (() => {
       fb.className = 'quiz-feedback good';
       fb.innerHTML = `<b>정답이에요! 🎉</b><div class="explain">${p.explain || ''}</div>`;
       btn.textContent = '보상 고르기 🎁';
+    } else if (more) {
+      // 정답은 알려 주지 않고 한 번 더. 보기 고르기 문제는 같은 유형의 새 문제로 바꿔요
+      Sound.wrong();
+      const fresh = (p.type === 'mc' || p.type === 'ox' || p.type === 'tap') && p.again;
+      fb.className = 'quiz-feedback bad';
+      fb.innerHTML = `<b>${sameSize ? '크기는 같아요! 약분까지 해서 다시 써 볼까요?' : '아쉬워요! 다시 생각해 볼까요?'}</b><div class="explain">기회가 ${left - 1}번 남았어요.${fresh ? ' 비슷한 새 문제가 나와요.' : ''}</div>`;
+      btn.textContent = '다시 풀기 ↻';
+      btn.disabled = false;
+      btn.onclick = () => { delete btn.dataset.locked; show(fresh ? p.again() : p, why, done, { tries: left - 1, failText }); };
+      return;
     } else {
       Sound.wrong();
       fb.className = 'quiz-feedback bad';
       const head = p.type === 'draw' ? '아쉬워요! 빨간 선은 잘못 그린 선, 초록 선은 그려야 했던 선이에요.' : sameSize ? `크기는 같지만 끝까지 정리하지 않았어요! 약분한 답은 ${answerText()}` : `아쉬워요! 정답은 ${answerText()}`;
       fb.innerHTML = `<b>${head}</b><div class="explain">${p.explain || ''}</div>`;
-      btn.textContent = '계속하기 ▶';
+      btn.textContent = failText;
     }
     btn.disabled = false;
     btn.onclick = () => { delete btn.dataset.locked; finish(ok); };
