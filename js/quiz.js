@@ -1,6 +1,8 @@
 // ===== 문제 창 (게임이 멈춘 동안 표시) =====
 const Quiz = (() => {
   const $ = sel => document.querySelector(sel);
+  // ㄱㄴㄷ 쓰기 자판과, 컴퓨터 두벌식 자판에서의 위치
+  const JAMO = { KeyR: 'ㄱ', KeyS: 'ㄴ', KeyE: 'ㄷ', KeyF: 'ㄹ', KeyA: 'ㅁ', KeyQ: 'ㅂ', KeyT: 'ㅅ', KeyD: 'ㅇ', KeyW: 'ㅈ', KeyC: 'ㅊ', KeyZ: 'ㅋ', KeyX: 'ㅌ' };
   let p = null, sel = null, done = null, input = '', widget = null, fr = null, frAt = 'n';
 
   function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -62,6 +64,10 @@ const Quiz = (() => {
         pad.append(b);
       });
       area.append(disp, pad);
+    } else if (p.type === 'letter') {
+      const pad = el('div', 'keypad');
+      Object.values(JAMO).forEach(k => { const b = el('button', 'key', k); b.onclick = () => press(k); pad.append(b); });
+      area.append(el('div', 'num-disp', '<span class="unit">점</span><span id="num-val"></span>'), pad);
     } else if (p.type === 'frac') {
       // 분수 답 쓰기: 칸을 눌러 고르고 숫자를 넣어요. 자연수 칸은 대분수나 자연수일 때만
       const disp = el('div', 'num-disp frac-disp', `<button class="fbox" data-at="w"></button><span class="fcol"><button class="fbox" data-at="n"></button><span class="fline"></span><button class="fbox" data-at="d"></button></span><span class="unit">${p.unit || ''}</span>`);
@@ -73,7 +79,7 @@ const Quiz = (() => {
         b.onclick = () => press(k);
         pad.append(b);
       });
-      area.append(disp, el('div', 'tap-hint', '약분할 수 있으면 꼭 <b>약분해서</b> 써요. 자연수 칸은 비워도 돼요.'), pad);
+      area.append(disp, el('div', 'tap-hint', '약분할 수 있으면 꼭 <b>약분해서</b> 써요. 자연수는 왼쪽 칸에 써요.'), pad);
     }
     main.append(area);
 
@@ -88,8 +94,9 @@ const Quiz = (() => {
   }
 
   function press(k) {
-    if (!p || (p.type !== 'num' && p.type !== 'frac') || $('#quiz-check').dataset.locked) return;
+    if (!p || !['num', 'frac', 'letter'].includes(p.type) || $('#quiz-check').dataset.locked) return;
     Sound.click();
+    if (p.type === 'letter') { input = k; renderNum(); updateCheck(); return; }
     if (p.type === 'frac') {
       if (k === '➜') frAt = { w: 'n', n: 'd', d: 'w' }[frAt];
       else if (k === '⌫') fr[frAt] = fr[frAt].slice(0, -1);
@@ -127,6 +134,7 @@ const Quiz = (() => {
       if (e.key === 'Backspace') press('⌫');
       if (e.key === '.') press('.');
     }
+    if (p.type === 'letter' && JAMO[e.code]) press(JAMO[e.code]);
     if (p.type === 'frac') {
       if (/^[0-9]$/.test(e.key)) press(e.key);
       if (e.key === 'Backspace') press('⌫');
@@ -136,7 +144,7 @@ const Quiz = (() => {
   });
 
   function hasAnswer() {
-    if (p.type === 'num') return input.length > 0;
+    if (p.type === 'num' || p.type === 'letter') return input.length > 0;
     if (p.type === 'frac') return !!fracValue();
     if (p.type === 'draw') return widget && widget.hasAnswer();
     if (p.type === 'tap') return !!sel;
@@ -147,6 +155,7 @@ const Quiz = (() => {
 
   function answerText() {
     if (p.type === 'num') return p.answer.toLocaleString('ko-KR', { maximumFractionDigits: 6 }) + (p.unit || '');
+    if (p.type === 'letter') return '점 ' + p.answer;
     if (p.type === 'frac') return p.answerHtml + (p.unit || '');
     if (p.type === 'draw') return '그림의 초록색 선을 확인해요';
     if (p.type === 'tap') return '그림에 초록색으로 표시한 면';
@@ -168,6 +177,7 @@ const Quiz = (() => {
         else if (x.dataset.face === sel) x.classList.add('wrong');
       });
     }
+    else if (p.type === 'letter') ok = input === p.answer;
     else if (p.type === 'num') ok = Math.abs(Number(input) - p.answer) < 1e-9;
     else if (p.type === 'frac') { const v = fracValue(); sameSize = v[0] * p.answer[1] === v[1] * p.answer[0]; ok = sameSize && fracReduced(); }   // 크기가 같고 약분까지 해야 정답
     else if (p.type === 'ox') ok = sel === p.answer;

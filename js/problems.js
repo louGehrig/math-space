@@ -1,7 +1,7 @@
 // ===== 문제 생성기 =====
 // 문제는 미리 저장해 두지 않고 매번 무작위로 만들어 냅니다.
 // 문제 형식:
-//   { kind: 통계용 유형 이름, key: 중복 방지용, type: 'mc'|'num'|'ox',
+//   { kind: 통계용 유형 이름, key: 중복 방지용, type: 'mc'|'num'|'ox'|'frac'(분수 쓰기)|'letter'(ㄱㄴㄷ 쓰기),
 //     text, figure(SVG 문자열), options:[{label, svg}], answer, multi, unit, explain }
 const Problems = (() => {
   const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -489,11 +489,10 @@ const Problems = (() => {
           const diff = shuffle(pts.filter(k => C.get(k) !== C.get(P))).slice(0, 3);
           const Q = pick(same), letters = shuffle(['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ']);
           const pts5 = [P, Q, ...diff], lab = {}; pts5.forEach((k, i) => lab[k] = letters[i]);
-          return mc({ kind: '전개도에서 겹치는 점', key: 'netpt' + P + net.map(c => NK(...c)).join(';'),
-            text: `전개도를 접었을 때 <b>점 ${lab[P]}</b>과 만나는 점은 어느 것인가요?`,
+          return ({ type: 'letter', answer: lab[Q], kind: '전개도에서 겹치는 점', key: 'netpt' + P + net.map(c => NK(...c)).join(';'),
+            text: `전개도를 접었을 때 <b>점 ${lab[P]}</b>과 만나는 점의 기호를 써 보세요.`,
             figure: Nets.svg(net, { points: lab, unit: 44, maxW: 340 }),
-            explain: `점선을 따라 접어 보면 점 ${lab[P]}과 점 ${lab[Q]}이 한 꼭짓점에서 만나요.` },
-            [Q, ...diff].map(k => ({ label: '점 ' + lab[k], ok: k === Q })));
+            explain: `점선을 따라 접어 보면 점 ${lab[P]}과 점 ${lab[Q]}이 한 꼭짓점에서 만나요.` });
         }
       },
     },
@@ -605,11 +604,10 @@ const Problems = (() => {
           const diff = shuffle(pts.filter(k => C.get(k) !== C.get(P))).slice(0, 3), Q = pick(same);
           const letters = shuffle(['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ']), lab = {};
           [P, Q, ...diff].forEach((k, i) => lab[k] = letters[i]);
-          return mc({ kind: '전개도에서 겹치는 점', key: 'cpt' + P + L.cells.map(c => NK(...c)).join(';'),
-            text: `전개도를 접었을 때 <b>점 ${lab[P]}</b>과 만나는 점은 어느 것인가요?`,
+          return ({ type: 'letter', answer: lab[Q], kind: '전개도에서 겹치는 점', key: 'cpt' + P + L.cells.map(c => NK(...c)).join(';'),
+            text: `전개도를 접었을 때 <b>점 ${lab[P]}</b>과 만나는 점의 기호를 써 보세요.`,
             figure: Nets.cuboidSvg(L, { points: lab, maxW: 360 }).svg,
-            explain: `점선을 따라 접어 보면 점 ${lab[P]}과 점 ${lab[Q]}이 한 꼭짓점에서 만나요.` },
-            [Q, ...diff].map(k => ({ label: '점 ' + lab[k], ok: k === Q })));
+            explain: `점선을 따라 접어 보면 점 ${lab[P]}과 점 ${lab[Q]}이 한 꼭짓점에서 만나요.` });
         }
       },
     },
@@ -646,6 +644,7 @@ const Problems = (() => {
 
   const BANK = { '1': L1, '2': L2, '3': L3, '4': L4, '5': L5 };
 
+  // 심화(min: 2) 문제는 반드시 주관식(num·frac·letter)이어야 해요. 보기 고르기 금지
   // level: 0(기본) 1(적용) 2(심화). recent: 최근 문제 key 목록
   // 단원 평가: pool(그 단원의 열린 차시 목록) 중에서 차시를 먼저 고르게 뽑고, 그 차시의 문제를 냄
   function next(lessonId, level, recent, pool) {
