@@ -8,6 +8,7 @@ window.APP_CONFIG = {
   QUIZ_INTERVAL: 25,   // 몇 초마다 문제가 나올지
   START_LIVES: 3,
   MAX_LIVES: 5,
+  TWIN_STREAK: 2,      // 문제를 몇 번 연속 맞히면 쌍둥이 비행기가 올지
 };
 
 // 차시 목록 (id는 supabase-setup.sql 의 차시 목록과 같아야 합니다)
