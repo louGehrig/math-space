@@ -10,8 +10,29 @@
   let log = [];                 // 이번 판 문제 기록 [{type, ok}]
   let recent = [];              // 최근 문제 key (중복 방지)
   let openMap = {};
+  // 교사 화면에서 여는 '슈퍼 합체 미리 해 보기' (기록·클리어는 저장하지 않아요)
+  const preview = new URLSearchParams(location.search).get('preview') === 'super';
 
-  if (Api.isMock()) $('#test-badge').classList.remove('hidden');
+  // ---------- 클리어: 한 판에서 문제를 모두 맞히며 버티기 (이 기기에 이름별로 저장) ----------
+  const NEED_T = APP_CONFIG.CLEAR_SECONDS, NEED_Q = APP_CONFIG.CLEAR_MIN_QUIZ;
+  const superStages = LESSONS.filter(L => APP_CONFIG.SUPER_NEED.includes(L.unit) && L.ready);
+  const isClear = id => !!(Store.get('cleared', {})[name] || {})[id];
+  const superLeft = () => superStages.filter(L => !isClear(L.id)).length;
+  const hasSuper = () => preview || superLeft() === 0;
+  const wrongs = () => log.filter(l => !l.ok).length;
+  let runClear = false;         // 이번 판에서 클리어했는지
+  function checkClear(st) {
+    if (runClear || wrongs() || log.length < NEED_Q || st.t < NEED_T) return;
+    runClear = true;
+    if (preview) return;
+    const had = hasSuper(), all = Store.get('cleared', {});
+    (all[name] = all[name] || {})[lesson.id] = true; Store.set('cleared', all);
+    Game.banner(!had && hasSuper() ? '🌟 올클리어! 슈퍼 합체 열쇠 획득!' : `🎖️ ${lesson.no} 클리어!`, '#ffe066');
+    Sound.combo();
+  }
+
+  if (preview) { $('#test-badge').textContent = '👀 슈퍼 합체 미리 해 보기 (기록 저장 안 함)'; $('#test-badge').classList.remove('hidden'); }
+  else if (Api.isMock()) $('#test-badge').classList.remove('hidden');
 
   // ---------- 게임 연결 ----------
   Game.init($('#game'), {
@@ -57,8 +78,10 @@
     setText('#hud-wave', st.wave);
     const pct = Math.max(0, Math.min(100, 100 - st.quizT / (st.quizInterval || APP_CONFIG.QUIZ_INTERVAL) * 100));
     $('#hud-quizbar').style.width = pct + '%';
+    if (mode === 'play') checkClear(st);
     const pw = [];
-    if (st.twin) pw.push('🚀🚀 합체! 공격력 ×2');
+    if (!preview) pw.push(runClear ? '🎖️ 클리어!' : wrongs() ? '💪 클리어는 다음 판에!' : `🎖️ 클리어까지 ${Math.max(0, Math.ceil(NEED_T - st.t))}초`);
+    if (st.twin) pw.push(st.twin === 2 ? '🌟 슈퍼 합체! 공격력 ×3' : '🚀🚀 합체! 공격력 ×2');
     if (st.freeze > 0) pw.push('⏸️ ' + Math.ceil(st.freeze));
     if (st.triple > 0) pw.push('🔱 ' + Math.ceil(st.triple));
     if (st.rapid > 0) pw.push('⚡ ' + Math.ceil(st.rapid));
@@ -115,8 +138,18 @@
       bar.append(b);
     });
   }
+  function renderGoal() {
+    const box = $('#super-goal'), n = superStages.length, left = superLeft();
+    const names = APP_CONFIG.SUPER_NEED.map(id => UNITS.find(u => u.id === id).short).join(' · ');
+    const where = UNITS.find(u => u.id === APP_CONFIG.SUPER_IN).short;
+    box.classList.toggle('got', hasSuper());
+    box.innerHTML = hasSuper()
+      ? `<b>🌟 슈퍼 합체 열쇠 획득!</b> <span>${where} 단원에서 ${APP_CONFIG.TWIN_STREAK}번 연속 정답이나 대왕 격파로 황금 편대를 만나요. 공격력 3배!</span>`
+      : `<b>🔑 슈퍼 합체 열쇠 ${n - left}/${n}</b> <span>${names}을 모두 클리어하면 ${where} 단원에 황금 편대가 나타나요! (클리어: 한 판에서 문제를 <u>모두 맞히며</u> ${NEED_T}초 버티기)</span>`;
+  }
   function renderLessons(loading) {
     renderUnits(loading);
+    renderGoal();
     const grid = $('#lesson-grid');
     grid.innerHTML = '';
     const best = Store.get('best', {});
@@ -130,6 +163,7 @@
       else if (!L.ready) acts = '<div class="lock-msg">🛠️ 준비 중이에요</div>';
       else acts = `<div class="acts"><button class="play">시작 ▶</button><button class="rank-btn">🏆</button></div>`;
       card.innerHTML = `<div class="icon">${L.icon}</div><div class="no">${L.no}</div><div class="ttl">${L.title}</div><div class="sub">${L.sub}</div>`
+        + `<div class="clear${isClear(L.id) ? ' done' : ''}">${isClear(L.id) ? '🎖️ 클리어!' : '아직 클리어 전'}</div>`
         + (best[L.id] ? `<div class="best">내 최고 ${best[L.id].toLocaleString()}점</div>` : '') + acts;
       const play = card.querySelector('.play');
       if (play) play.onclick = () => startLesson(L);
@@ -142,11 +176,11 @@
   // ---------- 게임 시작 ----------
   function startLesson(L) {
     Sound.unlock(); Sound.click();
-    lesson = L; log = []; recent = [];
+    lesson = L; log = []; recent = []; runClear = false;
     show(null);
     $('#hud').classList.remove('hidden');
     hudCache = {};
-    countdown(() => Game.start({ boss: !!L.final }));
+    countdown(() => Game.start({ boss: !!L.final, super: L.unit === APP_CONFIG.SUPER_IN && hasSuper() }));
   }
   function countdown(done) {
     const c = $('#countdown');
@@ -185,7 +219,7 @@
     $('#res-acc').textContent = `${correct}/${log.length}`;
     $('#res-kills').textContent = res.kills;
     const best = Store.get('best', {});
-    const isBest = res.score > (best[lesson.id] || 0);
+    const isBest = !preview && res.score > (best[lesson.id] || 0);
     if (isBest) { best[lesson.id] = res.score; Store.set('best', best); }
     $('.over-title').textContent = isBest && res.score > 0 ? '🎉 내 최고 기록이에요!' : '우주선이 고장 났어요! 💫';
     $('#rank-title').textContent = `🏆 ${lessonName(lesson)} 랭킹`;
@@ -200,10 +234,17 @@
       }).join('');
       bd.classList.remove('hidden');
     } else bd.classList.add('hidden');
+    const w = wrongs(), left = Math.max(1, Math.ceil(NEED_T - res.time));
+    $('#res-clear').textContent = preview ? ''
+      : runClear ? `🎖️ ${lessonName(lesson)} 클리어!` + (superStages.includes(lesson) && superLeft() ? ` 슈퍼 합체 열쇠까지 ${superLeft()}개 남았어요.` : '')
+        : isClear(lesson.id) ? '🎖️ 이미 클리어한 차시예요!'
+          : w ? `틀린 문제가 ${w}개 있어서 클리어는 다음 기회에! 모두 맞히며 ${NEED_T}초를 버텨 보세요 💪`
+            : `틀린 문제 없이 잘했어요! ${left}초만 더 버티면 클리어예요 💪`;
     show('#screen-over');
     $('#save-msg').textContent = '☁️ 기록을 저장하는 중…';
     $('#rank-list').innerHTML = '<div class="rank-empty">불러오는 중…</div>';
 
+    if (preview) { $('#save-msg').textContent = '👀 미리 해 보기라서 기록은 저장하지 않아요.'; $('#rank-list').innerHTML = ''; return; }
     const rec = { name, lesson: lesson.id, score: res.score, wave: res.wave, correct, total: log.length, seconds: res.time, log };
     const r = await Api.submitScore(rec);
     lastRecId = rec.id;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>선생님 관리 화면</title>
-<link rel="stylesheet" href="css/style.css?v=24">
+<link rel="stylesheet" href="css/style.css?v=25">
 <style>
   html, body { overflow: auto; background: linear-gradient(#0d1b3d, #2d4f8a) fixed; }
   .wrap { max-width: 900px; margin: 0 auto; padding: 24px 16px 60px; }
@@ -54,6 +54,12 @@
     </div>
 
     <div class="panel">
+      <h2>🌟 슈퍼 합체 미리 해 보기</h2>
+      <p class="hint">학생은 둘레와 넓이 · 분수의 곱셈 · 소수의 곱셈을 모두 클리어해야 직육면체 단원에서 슈퍼 합체를 만나요. 선생님은 여기서 바로 해 볼 수 있어요. 점수는 저장되지 않아요.</p>
+      <a class="small-btn" href="index.html?preview=super" style="text-decoration:none">🌟 미리 해 보기</a>
+    </div>
+
+    <div class="panel">
       <div class="row-between"><h2>🏆 랭킹 · 기록</h2><select id="rank-lesson"></select></div>
       <div id="admin-rank" class="rank-list" style="max-height:420px"></div>
       <h3 style="margin-top:18px">📊 문제 유형별 정답률</h3>
@@ -68,8 +74,8 @@
   </div>
 </div>
 
-<script src="js/config.js?v=24"></script>
-<script src="js/api.js?v=24"></script>
+<script src="js/config.js?v=25"></script>
+<script src="js/api.js?v=25"></script>
 <script>
 (() => {
   const $ = s => document.querySelector(s);
