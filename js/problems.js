@@ -647,11 +647,11 @@ const Problems = (() => {
   const BANK = { '1': L1, '2': L2, '3': L3, '4': L4, '5': L5 };
 
   // level: 0(기본) 1(적용) 2(심화). recent: 최근 문제 key 목록
-  // 단원 평가('final'): pool(열린 차시 목록) 중에서 차시를 먼저 고르게 뽑고, 그 차시의 문제를 냄
+  // 단원 평가: pool(그 단원의 열린 차시 목록) 중에서 차시를 먼저 고르게 뽑고, 그 차시의 문제를 냄
   function next(lessonId, level, recent, pool) {
     let from = lessonId;
-    if (lessonId === 'final') {
-      const ids = (pool && pool.length ? pool : Object.keys(BANK)).filter(id => BANK[id]);
+    if (pool) {
+      const ids = pool.filter(id => BANK[id]);
       const fresh = ids.filter(id => !recent.slice(-4).includes('L' + id));      // 방금 나온 차시는 잠깐 쉬게
       from = pick(fresh.length ? fresh : ids);
     }
@@ -668,5 +668,5 @@ const Problems = (() => {
     }
   }
 
-  return { next, hasLesson: id => id === 'final' || !!BANK[id] };
+  return { next, add: (id, gens) => { BANK[id] = gens; }, bank: BANK, util: { R, pick, shuffle, mc } };
 })();
