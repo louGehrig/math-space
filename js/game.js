@@ -416,7 +416,8 @@ const Game = (() => {
   function start(opts) {
     opts = opts || {};
     s = {
-      t: 0, score: 0, lives: APP_CONFIG.START_LIVES, anger: 1, wave: 1,
+      t: 0, d: 0, hold: null,     // d: 난이도 시계(버티기 중에는 멈춤), hold: 버티기 남은 시간(초)
+      score: 0, lives: APP_CONFIG.START_LIVES, anger: 1, wave: 1,
       aliens: [], rocks: [], shots: [], ebullets: [], stars: [], parts: [], texts: [],
       rockT: 2.5, alienT: 1.0, formT: 14, giftT: 9 + Math.random() * 4, starT: 4,
       quizT: opts.boss ? 20 : APP_CONFIG.QUIZ_INTERVAL, quizInterval: opts.boss ? 20 : APP_CONFIG.QUIZ_INTERVAL,
@@ -510,7 +511,7 @@ const Game = (() => {
     const r = sp.width / 2 - 2;
     const big = r > 11;
     const x = r + Math.random() * (VW - r * 2);
-    const speed = (big ? 11 : 15 + Math.random() * 8) * U * (1 + Math.min(s.t, 240) * 0.002);
+    const speed = (big ? 11 : 15 + Math.random() * 8) * U * (1 + (s.hold != null ? 0 : Math.min(s.d, 240)) * 0.002);
     const ang = (Math.random() - 0.5) * 0.5;
     s.rocks.push({ x, y: -r - 2, r, sp, vx: Math.sin(ang) * speed, vy: Math.cos(ang) * speed, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 2 });
   }
@@ -524,7 +525,7 @@ const Game = (() => {
     return a;
   }
   function spawnAlien() {
-    const w = s.wave, r = Math.random();
+    const w = s.hold != null ? 1 : s.wave, r = Math.random();      // 버티기 중에는 늘 난이도 1
     let type = 'grunt';
     if (w >= 2 && r < 0.35) type = 'crab';
     if (w >= 3 && r > 0.75) type = 'diver';
@@ -622,6 +623,7 @@ const Game = (() => {
       Sound.hurt();
       return false;
     }
+    if (s.hold != null && hooks.onHoldHit) hooks.onHoldHit();
     s.lives--; s.hurt = 0.6; s.shake = 0.45; s.combo = 0; s.inv = 1.6;
     burst(ship.x, ship.y, 'ship', 26, 1);
     Sound.hurt();
@@ -633,9 +635,11 @@ const Game = (() => {
   // ---------- 업데이트 ----------
   function update(dt) {
     s.t += dt;
+    if (s.hold == null) s.d += dt;
+    else if ((s.hold -= dt) <= 0) { s.hold = null; s.quizT = s.quizInterval; if (hooks.onHoldDone) hooks.onHoldDone(); }
     for (const k of ['freeze', 'triple', 'rapid', 'shield', 'shake', 'flash', 'hurt', 'inv', 'comboPop', 'rage', 'muzzle']) s[k] = Math.max(0, (s[k] || 0) - dt);
     if (s.banner) { s.banner.t -= dt; if (s.banner.t <= 0) s.banner = null; }
-    const wave = 1 + Math.floor(s.t / 30);
+    const wave = 1 + Math.floor(s.d / 30);
     if (wave !== s.wave) {
       s.wave = wave; Sound.wave();
       if (wave % s.bossEvery === 0 && s.bossWave !== wave) { s.bossWave = wave; spawnBoss(); showBanner('⚠ 대왕 외계인 등장!', '#ffb3c1'); }
@@ -643,7 +647,7 @@ const Game = (() => {
     }
     if (s.bossT != null) { s.bossT -= dt; if (s.bossT <= 0) { s.bossT = null; spawnBoss(); showBanner('⚠ 대왕 외계인 등장!', '#ffb3c1'); } }
 
-    s.quizT -= dt;
+    if (s.hold == null) s.quizT -= dt;
     if (s.quizT <= 0) { triggerQuiz('timer'); return; }
 
     // 로켓 이동
@@ -663,15 +667,16 @@ const Game = (() => {
     const angerF = s.anger * (s.rage > 0 ? 1.4 : 1);
     const bossAlive = s.aliens.some(a => a.boss && !a.dead);
 
+    const dif = s.hold != null ? 0 : s.d;
     // 생성
     if (!frozen) {
       s.rockT -= dt;
-      if (s.rockT <= 0) { spawnRock(); s.rockT = Math.max(0.6, 2.4 - s.t * 0.009) * (0.6 + Math.random() * 0.8); }
+      if (s.rockT <= 0) { spawnRock(); s.rockT = Math.max(0.6, 2.4 - dif * 0.009) * (0.6 + Math.random() * 0.8); }
       s.alienT -= dt;
-      if (s.alienT <= 0) { spawnAlien(); s.alienT = Math.max(0.45, 1.7 - s.t * 0.007) * (0.7 + Math.random() * 0.6) * (s.rage > 0 ? 0.5 : 1) * (bossAlive ? 2.5 : 1); }
+      if (s.alienT <= 0) { spawnAlien(); s.alienT = Math.max(0.45, 1.7 - dif * 0.007) * (0.7 + Math.random() * 0.6) * (s.rage > 0 ? 0.5 : 1) * (bossAlive ? 2.5 : 1); }
       s.formT -= dt;
       if (s.formT <= 0) { if (!bossAlive) spawnFormation(); s.formT = 22 + Math.random() * 10; }
-      s.giftT -= dt;
+      if (s.hold == null) s.giftT -= dt;
       if (s.giftT <= 0) { makeAlien('capsule', 16 + Math.random() * (VW - 32), -12); s.giftT = 15 + Math.random() * 8; }
       s.starT -= dt;
       if (s.starT <= 0) { dropStar(8 + Math.random() * (VW - 16), -8); s.starT = 3 + Math.random() * 4; }
@@ -1032,7 +1037,14 @@ const Game = (() => {
   function _step(sec) { for (let i = 0; i < sec * 30 && mode === 'play'; i++) { update(1 / 30); clock += 1 / 30; updateParts(1 / 30); } render(); }
   function _move(x, y) { setTarget(x * VW, (y == null ? 0.8 : y) * VH); }
 
-  return { banner: showBanner, init, start, pause, resume, stop, getState, getMode, onQuizResult, rewardChoices, applyReward, _step, _move, _spawnBoss: () => spawnBoss() };
+  // 버티기 시작: 화면을 비우고 시작해요. 이 동안에는 문제와 대왕이 나오지 않고 늘 난이도 1이에요
+  function startHold(sec) {
+    s.hold = sec; s.bossT = null; s.rage = 0; s.anger = 1;
+    s.rocks = []; s.aliens = []; s.ebullets = [];
+    s.formT = Math.max(s.formT, 12);
+  }
+  function stopHold() { s.hold = null; s.quizT = s.quizInterval; }
+  return { startHold, stopHold, banner: showBanner, init, start, pause, resume, stop, getState, getMode, onQuizResult, rewardChoices, applyReward, _step, _move, _spawnBoss: () => spawnBoss() };
 })();
 
 // ===== 효과음 (파일 없이 코드로 만든 소리) =====

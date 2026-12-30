@@ -8,8 +8,11 @@ window.APP_CONFIG = {
   QUIZ_INTERVAL: 25,   // 몇 초마다 문제가 나올지
   START_LIVES: 3,
   MAX_LIVES: 5,
-  CLEAR_SECONDS: 90,   // 클리어: 한 판에서 나온 문제를 하나도 틀리지 않고 이만큼(초) 버티기 (문제 푸는 시간은 빼고)
-  CLEAR_MIN_QUIZ: 3,   // 클리어하려면 그 판에서 적어도 이만큼은 문제를 풀어야 해요
+  QUIZ_TRIES: 3,       // 한 문제를 몇 번 안에 풀어야 하는지
+  // 차시 클리어: 문제를 모두 맞힌 뒤, 공격받지 않고 버티기
+  CLEAR_QUIZ: 5,       // 차시마다 맞혀야 하는 문제 수
+  CLEAR_SECONDS: 120,  // 문제를 다 맞힌 뒤 공격받지 않고 버틸 시간(초)
+  CLEAR_HIT_RESETS_QUIZ: false,  // 버티다 공격받으면: false = 시간만 다시, true = 문제까지 처음부터
   SUPER_NEED: ['area', 'frac', 'dec'],  // 이 단원들을 모두 클리어하면 슈퍼 합체 열쇠를 얻어요
   SUPER_IN: 'box',     // 슈퍼 합체가 나오는 단원
   TWIN_STREAK: 2,      // 문제를 몇 번 연속 맞히면 쌍둥이 비행기가 올지
