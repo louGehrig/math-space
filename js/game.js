@@ -652,7 +652,7 @@ const Game = (() => {
       if (hooks.onHoldDone) hooks.onHoldDone();
       if (mode !== 'play') return;                   // 엔딩으로 넘어가는 중
     } else {
-      if (s.holdLen >= 180 && Math.ceil(s.hold / 60) < s.holdMin) { s.holdMin--; showBanner(`🛡️ ${s.holdMin}분 남았어요!`, '#aef0ff'); }
+      if (s.holdLen > 120 && Math.ceil(s.hold / 60) < s.holdMin) { s.holdMin--; showBanner(`🛡️ ${s.holdMin}분 남았어요!`, '#aef0ff'); }
       if (s.holdHelp && (s.helpT -= dt) <= 0) { s.helpT = s.holdHelp; callTwin(0.1); }
     }
     for (const k of ['freeze', 'triple', 'rapid', 'shield', 'shake', 'flash', 'hurt', 'inv', 'comboPop', 'rage', 'muzzle']) s[k] = Math.max(0, (s[k] || 0) - dt);

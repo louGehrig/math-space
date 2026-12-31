@@ -17,7 +17,7 @@
   // ① 문제 CLEAR_QUIZ개를 맞히기(한 문제에 기회 세 번, 못 맞히면 차시 처음부터) → ② 공격받지 않고 CLEAR_SECONDS초 버티기
   const NEED_Q = APP_CONFIG.CLEAR_QUIZ, NEED_T = APP_CONFIG.CLEAR_SECONDS;
   const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-  const secName = t => t % 60 ? t + '초' : t / 60 + '분';
+  const secName = t => [t >= 60 ? Math.floor(t / 60) + '분' : '', t % 60 ? t % 60 + '초' : ''].filter(Boolean).join(' ');
   const holdName = secName(NEED_T), endName = secName(APP_CONFIG.ENDING_SECONDS);
   const mine = key => Store.get(key, {})[name] || {};
   const setMine = (key, id, v) => { const all = Store.get(key, {}); (all[name] = all[name] || {})[id] = v; Store.set(key, all); };
@@ -198,7 +198,7 @@
     FUSIONS.filter(hasKey).forEach(f => rows.push(`<b>${f.icon} ${f.name} 열쇠 획득!</b> <span>${shortOf(f.in)} 단원에서 ${APP_CONFIG.TWIN_STREAK}번 연속 정답이나 대왕 격파로 ${f.ship}를 만나요. ${f.power}</span>`));
     if (nk) { const n = stagesOf(nk).length; rows.push(`<b>🔑 ${nk.name} 열쇠 ${n - leftOf(nk)}/${n}</b> <span>${names(nk.need)}을 모두 클리어하면 ${shortOf(nk.in)} 단원에 ${nk.ship}가 나타나요! ${rows.length ? '' : how}</span>`); }
     else if (!preview && seenEnding()) rows.push('<b>👑 우주대작전 명예 대장!</b> <button class="small-btn" id="btn-ending">🎆 엔딩 다시 보기</button>');
-    else if (!preview) rows.push(endLeft() ? `<b>🎆 엔딩까지 ${endLeft()}개</b> <span>남은 차시를 클리어하면 ${lessonName(endLesson)}에서 마지막 도전이 열려요!</span>` : `<b>🔥 마지막 도전!</b> <span>${lessonName(endLesson)}의 문제를 모두 맞히고 ${endName}을 버티면 엔딩을 볼 수 있어요!</span>`);
+    else if (!preview) rows.push(endLeft() ? `<b>🎆 엔딩까지 ${endLeft()}개</b> <span>남은 차시를 클리어하면 ${lessonName(endLesson)}에서 마지막 도전이 열려요!</span>` : `<b>🔥 마지막 도전!</b> <span>${lessonName(endLesson)}의 문제를 모두 맞히고 ${endName} 동안 버티면 엔딩을 볼 수 있어요!</span>`);
     box.classList.toggle('got', FUSIONS.some(hasKey));
     box.innerHTML = rows.map(r => `<div>${r}</div>`).join('');
     const eb = $('#btn-ending'); if (eb) eb.onclick = () => showEnding('닫기', () => {});

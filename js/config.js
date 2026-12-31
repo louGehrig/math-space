@@ -22,14 +22,14 @@ window.APP_CONFIG = {
   ],
   // 엔딩: 다른 차시를 모두 클리어한 뒤 이 차시의 문제를 다 맞히고 끝까지 버티면 축하 화면이 나와요
   ENDING_IN: 'avF',
-  ENDING_SECONDS: 180,
+  ENDING_SECONDS: 150,
   // 엔딩 축하 문구 (선생님이 정한 글)
   ENDING_TEXT: {
     title: 'Congratulations!',
     sub: '2027 HAPPY NEW YEAR',
     wish: '항상 행복하시길.............',
     // 보내는 사람: fromUntil(한국 시간)까지만 보여요. 공개 코드에서 그대로 검색되지 않게 변환해 두었어요
-    fromUntil: '2027-01-03T00:00:00+09:00',
+    fromUntil: '2027-01-05T00:00:00+09:00',
     from: ["7J247LKc67aA6rOh7LSI65Ox7ZWZ6rWQIDIwMjbrhYQgNe2VmeuFhCDtlonrs7XtlZwgM+uwmA==", "7KCE7Jqp7Zi4IOyEoOyDneuLmOydtC4uLl5eKg=="],
   },
   ENDING_HIT_RESETS: false,  // 공격받으면: false = 하트만 줄고 시간은 이어짐, true = 시간을 처음부터
